@@ -15,7 +15,11 @@ limitations under the License.
 
 #include "xla/backends/gpu/runtime/nvshmem_collective_permute_thunk.h"
 
+#ifndef _WIN32
+#ifndef _WIN32
 #include <unistd.h>
+#endif
+#endif
 
 #include <cstdint>
 #include <iterator>

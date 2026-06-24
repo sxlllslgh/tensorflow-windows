@@ -1,0 +1,45 @@
+diff --git a/cpp/include/rmm/resource_ref.hpp b/cpp/include/rmm/resource_ref.hpp
+--- a/cpp/include/rmm/resource_ref.hpp
++++ b/cpp/include/rmm/resource_ref.hpp
+@@ -46,34 +46,31 @@ class device_async_resource_ref {
+   device_async_resource_ref(device_async_resource_ref const&)            = default;
+   device_async_resource_ref& operator=(device_async_resource_ref const&) = default;
+ 
+-  device_async_resource_ref(mr::device_memory_resource& res) : ref_{res} {}
+-  device_async_resource_ref(mr::device_memory_resource* res) : ref_{*res} {}
+-  device_async_resource_ref(cuda::mr::resource_ref<cuda::mr::device_accessible> ref) : ref_{ref} {}
+-
+-  operator cuda::mr::resource_ref<cuda::mr::device_accessible>() const { return ref_; }
++  device_async_resource_ref(mr::device_memory_resource& res) : res_{&res} {}
++  device_async_resource_ref(mr::device_memory_resource* res) : res_{res} {}
+ 
+   [[nodiscard]] void* allocate_async(std::size_t bytes, cuda_stream_view stream)
+   {
+-    return ref_.allocate(static_cast<cuda::stream_ref>(stream), bytes);
++    return res_->allocate_async(bytes, stream);
+   }
+ 
+   [[nodiscard]] void* allocate_async(std::size_t bytes, std::size_t alignment, cuda_stream_view stream)
+   {
+-    return ref_.allocate(static_cast<cuda::stream_ref>(stream), bytes, alignment);
++    return res_->allocate_async(bytes, alignment, stream);
+   }
+ 
+   void deallocate_async(void* ptr, std::size_t bytes, cuda_stream_view stream)
+   {
+-    ref_.deallocate(static_cast<cuda::stream_ref>(stream), ptr, bytes);
++    res_->deallocate_async(ptr, bytes, stream);
+   }
+ 
+   void deallocate_async(void* ptr, std::size_t bytes, std::size_t alignment, cuda_stream_view stream)
+   {
+-    ref_.deallocate(static_cast<cuda::stream_ref>(stream), ptr, bytes, alignment);
++    res_->deallocate_async(ptr, bytes, alignment, stream);
+   }
+ 
+  private:
+-  cuda::mr::resource_ref<cuda::mr::device_accessible> ref_;
++  mr::device_memory_resource* res_;
+ };
+ 
+ /**

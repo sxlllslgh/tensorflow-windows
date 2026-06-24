@@ -21,6 +21,14 @@ tf_http_archive(
 # Details: https://github.com/google-ml-infra/rules_ml_toolchain
 tf_http_archive(
     name = "rules_ml_toolchain",
+    link_files = {
+        "//third_party/rules_ml_toolchain_overrides/gpu:nvidia_common_rules.bzl": "gpu/nvidia_common_rules.bzl",
+        "//third_party/rules_ml_toolchain_overrides/gpu/cuda:cuda_configure.bzl": "gpu/cuda/cuda_configure.bzl",
+        "//third_party/rules_ml_toolchain_overrides/gpu/cuda/legacy/crosstool:BUILD.tpl": "gpu/cuda/legacy/crosstool/BUILD.tpl",
+        "//third_party/rules_ml_toolchain_overrides/gpu/cuda/legacy/crosstool:cc_toolchain_config.bzl.tpl": "gpu/cuda/legacy/crosstool/cc_toolchain_config.bzl.tpl",
+        "//third_party/rules_ml_toolchain_overrides/gpu/cuda/legacy/crosstool/windows:msvc_wrapper_for_nvcc.py.tpl": "gpu/cuda/legacy/crosstool/windows/msvc_wrapper_for_nvcc.py.tpl",
+        "//third_party/rules_ml_toolchain_overrides/gpu/nccl:nccl_redist_init_repository.bzl": "gpu/nccl/nccl_redist_init_repository.bzl",
+    },
     sha256 = "54c1a357f71f611efdb4891ebd4bcbe4aeb6dfa7e473f14fd7ecad5062096616",
     strip_prefix = "rules_ml_toolchain-d8cb9c2c168cd64000eaa6eda0781a9615a26ffe",
     urls = tf_mirror_urls(
@@ -79,12 +87,33 @@ python_init_repositories(
         "3.11": "//:requirements_lock_3_11.txt",
         "3.12": "//:requirements_lock_3_12.txt",
         "3.13": "//:requirements_lock_3_13.txt",
+        "3.14": "//:requirements_lock_3_14.txt",
     },
 )
 
 load("@xla//third_party/py:python_init_toolchains.bzl", "python_init_toolchains")
 
-python_init_toolchains()
+python_init_toolchains(register_toolchains = False)
+
+load(
+    "@rules_python//python/local_toolchains:repos.bzl",
+    "local_runtime_repo",
+    "local_runtime_toolchains_repo",
+)
+
+local_runtime_repo(
+    name = "python_3_14_system_runtime",
+    interpreter_path = "C:/Python314/python.exe",
+    on_failure = "fail",
+)
+
+local_runtime_toolchains_repo(
+    name = "python_3_14_system_toolchains",
+    default_runtimes = ["python_3_14_system_runtime"],
+    runtimes = ["python_3_14_system_runtime"],
+)
+
+register_toolchains("@python_3_14_system_toolchains//:all")
 
 load("@xla//third_party/py:python_init_pip.bzl", "python_init_pip")
 
@@ -93,6 +122,20 @@ python_init_pip()
 load("@pypi//:requirements.bzl", "install_deps")
 
 install_deps()
+
+load("@rules_python//python:pip.bzl", "whl_library_alias")
+
+whl_library_alias(
+    name = "pypi_keras",
+    default_version = "3.14",
+    minor_mapping = {
+        "3.14": "3.14.2",
+    },
+    version_map = {
+        "3.14": "pypi_",
+    },
+    wheel_name = "keras_nightly",
+)
 # End hermetic Python initialization
 
 load("@//tensorflow:workspace2.bzl", "tf_workspace2")

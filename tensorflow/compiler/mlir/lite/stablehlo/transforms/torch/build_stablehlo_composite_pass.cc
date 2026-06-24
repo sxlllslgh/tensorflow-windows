@@ -287,12 +287,12 @@ class BuildStableHLOCompositePass
   mlir::FailureOr<std::unique_ptr<BoundaryMetadata>> GetBoundaryMetadata(
       mlir::Operation* op) {
     if (!IsMarkTensorOp(op)) {
-      return mlir::FailureOr<std::unique_ptr<BoundaryMetadata>>(nullptr);
+      return std::unique_ptr<BoundaryMetadata>();
     }
     auto backend_config =
         mlir::dyn_cast<mlir::StringAttr>(op->getAttr("backend_config"));
     if (backend_config == nullptr) {
-      return mlir::FailureOr<std::unique_ptr<BoundaryMetadata>>(nullptr);
+      return std::unique_ptr<BoundaryMetadata>();
     }
     std::unique_ptr<BoundaryMetadata> metadata =
         BoundaryMetadata::Parse(backend_config);

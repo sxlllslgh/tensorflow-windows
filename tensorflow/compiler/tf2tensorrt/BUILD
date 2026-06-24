@@ -610,6 +610,7 @@ tf_cuda_library(
         ":utils",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ] + if_tensorrt([":tensorrt_lib"]),
 )
 
@@ -1022,6 +1023,7 @@ cc_library(
         "//tensorflow/core:lib_proto_parsing",
         "@com_google_absl//absl/algorithm:container",
         "@com_google_absl//absl/strings",
+        "@xla//xla/tsl/concurrency:executor",
     ] + if_tensorrt([":tensorrt_lib"]),
 )
 

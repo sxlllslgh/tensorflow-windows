@@ -183,12 +183,12 @@ bool GetResourceArgIndexIfUsedInAssignmentOp(
   for (auto user : value.getUsers()) {
     if (auto assign_variable_op =
             llvm::dyn_cast_or_null<mlir::TF::AssignVariableOp>(
-                NextTFOp(user))) {
+        NextTFOp(user))) {
       auto resource =
           GetForwardedDTensorLayoutInput(assign_variable_op.getResource());
       if (llvm::isa<mlir::BlockArgument>(resource)) {
         *resource_argument_index_for_assign_variable =
-            cast<mlir::BlockArgument>(resource).getArgNumber();
+            mlir::cast<mlir::BlockArgument>(resource).getArgNumber();
         return true;
       }
     }
@@ -221,7 +221,7 @@ mlir::LogicalResult UpdateFunctionArgsUsingLayout(mlir::func::FuncOp function) {
 
     // If argument is a resource type update the subtype shape information
     // to reflect local shape of resources.
-    if (isa<mlir::TF::ResourceType>(arg_type)) {
+    if (mlir::isa<mlir::TF::ResourceType>(arg_type)) {
       if (mlir::failed(UpdateResourceArgumentType(argument_index, function)))
         return mlir::failure();
       continue;

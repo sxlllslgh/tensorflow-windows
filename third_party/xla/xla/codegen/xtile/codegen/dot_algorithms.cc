@@ -98,12 +98,13 @@ absl::StatusOr<Value> ScaledDot(mlir::ImplicitLocOpBuilder& b,
       b, operands.accumulator.getType(), operands.lhs, operands.rhs, lhs_scale,
       rhs_scale, /*fastMath=*/true, /*lhs_k_pack=*/true, rhs_k_pack);
 
-  auto add_result =
-      mlir::isa<mlir::IntegerType>(
-          dot_scaled_op.getResult().getType().getElementType())
-          ? mlir::arith::AddIOp::create(b, operands.accumulator, dot_scaled_op)
-          : mlir::arith::AddFOp::create(b, operands.accumulator, dot_scaled_op);
-  return add_result->getResult(0);
+  if (mlir::isa<mlir::IntegerType>(
+          dot_scaled_op.getResult().getType().getElementType())) {
+    return mlir::arith::AddIOp::create(b, operands.accumulator, dot_scaled_op)
+        ->getResult(0);
+  }
+  return mlir::arith::AddFOp::create(b, operands.accumulator, dot_scaled_op)
+      ->getResult(0);
 }
 
 namespace {
@@ -136,11 +137,10 @@ Value EmitStableHloDotAndAdd(mlir::ImplicitLocOpBuilder& b, Value lhs,
       /*algorithm=*/
       stablehlo::ConvertDotAlgorithm(precision_spec.algorithm, &b));
 
-  auto add_result =
-      mlir::isa<mlir::IntegerType>(dot.getResult().getType().getElementType())
-          ? mlir::arith::AddIOp::create(b, acc, dot)
-          : mlir::arith::AddFOp::create(b, acc, dot);
-  return add_result->getResult(0);
+  if (mlir::isa<mlir::IntegerType>(dot.getResult().getType().getElementType())) {
+    return mlir::arith::AddIOp::create(b, acc, dot)->getResult(0);
+  }
+  return mlir::arith::AddFOp::create(b, acc, dot)->getResult(0);
 }
 
 }  // namespace

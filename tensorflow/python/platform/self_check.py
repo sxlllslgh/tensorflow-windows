@@ -16,8 +16,10 @@
 """Platform-specific code for checking the integrity of the TensorFlow build."""
 import ctypes
 import os
+import glob
 
 MSVCP_DLL_NAMES = "msvcp_dll_names"
+_DLL_DIRECTORY_HANDLES = []
 
 try:
   from tensorflow.python.platform import build_info
@@ -28,6 +30,54 @@ except ImportError:
                     "interpreter from there.")
 
 
+def _add_windows_dll_directory(path, seen):
+  if not path or path in seen or not os.path.isdir(path):
+    return
+  add_dll_directory = getattr(os, "add_dll_directory", None)
+  if add_dll_directory is None:
+    os.environ["PATH"] = path + os.pathsep + os.environ.get("PATH", "")
+    seen.add(path)
+    return
+  _DLL_DIRECTORY_HANDLES.append(add_dll_directory(path))
+  seen.add(path)
+
+
+def _preload_windows_cuda_dll_directories():
+  """Registers common CUDA/cuDNN DLL directories for Python 3.8+."""
+  seen = set()
+  configured = os.environ.get("TF_CUDA_DLL_DIRECTORIES")
+  if configured:
+    for path in configured.split(os.pathsep):
+      _add_windows_dll_directory(path, seen)
+
+  cuda_roots = [
+      os.environ.get("CUDA_PATH"),
+      os.environ.get("LOCAL_CUDA_PATH"),
+      "D:\\CUDA",
+  ]
+  cudnn_roots = [
+      os.environ.get("CUDNN_PATH"),
+      os.environ.get("LOCAL_CUDNN_PATH"),
+      "D:\\CUDNN",
+  ]
+  for root in cuda_roots:
+    if not root:
+      continue
+    for path in (
+        os.path.join(root, "bin"),
+        os.path.join(root, "bin", "x64"),
+        os.path.join(root, "extras", "CUPTI", "lib64"),
+    ):
+      _add_windows_dll_directory(path, seen)
+  for root in cudnn_roots:
+    if not root:
+      continue
+    for path in [os.path.join(root, "bin")]:
+      _add_windows_dll_directory(path, seen)
+    for path in glob.glob(os.path.join(root, "bin", "*", "x64")):
+      _add_windows_dll_directory(path, seen)
+
+
 def preload_check():
   """Raises an exception if the environment is not correctly configured.
 
@@ -36,6 +86,7 @@ def preload_check():
       configured, and attempting to load the TensorFlow runtime will fail.
   """
   if os.name == "nt":
+    _preload_windows_cuda_dll_directories()
     # Attempt to load any DLLs that the Python extension depends on before
     # we load the Python extension, so that we can raise an actionable error
     # message if they are not found.

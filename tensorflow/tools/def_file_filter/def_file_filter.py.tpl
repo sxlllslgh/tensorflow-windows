@@ -131,6 +131,10 @@ def get_args():
   args = parser.parse_args()
   return args
 
+def normalize_dumpbin_symbol(symbol):
+  """Returns the decorated symbol token without dumpbin annotations."""
+  return symbol.strip().split()[0]
+
 def get_symbols(path_to_lib, re_filter):
   """Get a list of symbols to be exported.
 
@@ -178,7 +182,7 @@ def get_symbols(path_to_lib, re_filter):
         except:
           raise RuntimeError("Unable to find the following symbol:[%s]" % sym_line)
 
-      sym_filtered.append(sym)
+      sym_filtered.append(normalize_dumpbin_symbol(sym))
 
   return sym_filtered
 
@@ -299,21 +303,44 @@ def main():
     def_fp.write("\t ??_7ConfigProto@tensorflow@@6B@\n") # for _pywrap_tfe
     def_fp.write("\t ??_7CoordinatedTask@tensorflow@@6B@\n") # for _pywrap_tfe
     def_fp.write("\t ?InternalSwap@CoordinatedTask@tensorflow@@AEAAXPEAV12@@Z\n") # for _pywrap_tfe
-    def_fp.write("\t ?kSeed@MixingHashState@hash_internal@lts_20230802@absl@@0QEBXEB\n") # for _pywrap_tfcompile
-    def_fp.write("\t ?kEmptyGroup@container_internal@lts_20230802@absl@@3QBW4ctrl_t@123@B\n") # for _pywrap_tfcompile
     def_fp.write("\t ??_7GraphDef@tensorflow@@6B@\n")
     def_fp.write("\t ??_7DeviceProperties@tensorflow@@6B@\n")
     def_fp.write("\t ??_7MetaGraphDef@tensorflow@@6B@\n")
     def_fp.write("\t ??_7SavedModel@tensorflow@@6B@\n")
-    def_fp.write("\t ?Set@ArenaStringPtr@internal@protobuf@google@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAVArena@34@@Z\n") # _pywrap_tfe
     def_fp.write("\t ??1CoordinatedTask@tensorflow@@UEAA@XZ\n") # for _pywrap_tfe
     def_fp.write("\t ?CopyFrom@CoordinatedTask@tensorflow@@QEAAXAEBV12@@Z\n") # for _pywrap_tfe
-    def_fp.write("\t ??0CoordinatedTask@tensorflow@@IEAA@PEAVArena@protobuf@google@@_N@Z\n") # for _pywrap_tfe
-    def_fp.write("\t ??0LogMessageFatal@log_internal@lts_20230802@absl@@QEAA@PEBDH@Z\n") # for _pywrap_tfe
-    def_fp.write("\t ??1LogMessageFatal@log_internal@lts_20230802@absl@@QEAA@XZ\n") # for _pywrap_tfe
-    def_fp.write("\t ??$CopyToEncodedBuffer@$0A@@LogMessage@log_internal@lts_20230802@absl@@AEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z\n") # for _pywrap_tfe
-    def_fp.write("\t ?MaybeTrackCordImpl@CordzInfo@cord_internal@lts_20230802@absl@@CAXAEAVInlineData@234@AEBV5234@W4MethodIdentifier@CordzUpdateTracker@234@@Z\n") # for tensorflow::Status usage of absl::Cord
-    def_fp.write("\t ??1Mutex@lts_20230802@absl@@QEAA@XZ\n") # for _pywrap_tfe
+
+    # Additional current Abseil/Protobuf/TensorFlow exports required by
+    # _pywrap_tfe on Windows. These are intentionally kept as decorated names
+    # because the automatic filter removes or misses some internal namespaces.
+    def_fp.write("\t ?Unref@StatusRep@status_internal@lts_20250814@absl@@QEBAXXZ\n")
+    def_fp.write("\t ?InternalError@lts_20250814@absl@@YA?AVStatus@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z\n")
+    def_fp.write("\t ?InvalidArgumentError@lts_20250814@absl@@YA?AVStatus@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z\n")
+    def_fp.write("\t ?CatPieces@strings_internal@lts_20250814@absl@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$initializer_list@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@5@@Z\n")
+    def_fp.write("\t ?SlowIsEnabled@VLogSite@log_internal@lts_20250814@absl@@AEAA_NHH@Z\n")
+    def_fp.write("\t ??0LogMessage@log_internal@lts_20250814@absl@@QEAA@PEBDHUInfoTag@0123@@Z\n")
+    def_fp.write("\t ??1LogMessage@log_internal@lts_20250814@absl@@QEAA@XZ\n")
+    def_fp.write("\t ?WithVerbosity@LogMessage@log_internal@lts_20250814@absl@@QEAAAEAV1234@H@Z\n")
+    def_fp.write("\t ??6LogMessage@log_internal@lts_20250814@absl@@QEAAAEAV0123@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z\n")
+    def_fp.write("\t ?Flush@LogMessage@log_internal@lts_20250814@absl@@QEAAXXZ\n")
+    def_fp.write("\t ??$CopyToEncodedBuffer@$0A@@LogMessage@log_internal@lts_20250814@absl@@AEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z\n")
+    def_fp.write("\t ??0LogMessageFatal@log_internal@lts_20250814@absl@@QEAA@PEBDH@Z\n")
+    def_fp.write("\t ??0LogMessageFatal@log_internal@lts_20250814@absl@@QEAA@PEBDH0@Z\n")
+    def_fp.write("\t ??1LogMessageFatal@log_internal@lts_20250814@absl@@QEAA@XZ\n")
+    def_fp.write("\t ??$?6_J@LogMessage@log_internal@lts_20250814@absl@@QEAAAEAV0123@AEB_J@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@_J_J@log_internal@lts_20250814@absl@@YAPEBD_J0PEBD@Z\n")
+    def_fp.write("\t ??$Set@$$V@ArenaStringPtr@internal@protobuf@google@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAVArena@23@@Z\n")
+    def_fp.write("\t ??0MakeErrorStream@status_macros@xla@@QEAA@PEBDHW4StatusCode@lts_20250814@absl@@@Z\n")
+    def_fp.write("\t ??0CoordinatedTask@tensorflow@@IEAA@PEAVArena@protobuf@google@@@Z\n")
+    def_fp.write("\t ?kSeed@MixingHashState@hash_internal@lts_20250814@absl@@0QEBXEB\n")
+    def_fp.write("\t ?kSooControl@container_internal@lts_20250814@absl@@3QBW4ctrl_t@123@B\n")
+    def_fp.write("\t ??_7DeviceAttributes@tensorflow@@6B@\n")
+    if args.target and "pywrap_tensorflow_internal" in args.target:
+      def_fp.write("\t ??0MeshProto@dtensor@tensorflow@@IEAA@PEAVArena@protobuf@google@@AEBV012@@Z\n")
+      def_fp.write("\t ?GetMetadata@MeshProto@dtensor@tensorflow@@QEBA?AUMetadata@protobuf@google@@XZ\n")
+      def_fp.write("\t ??0LayoutProto@dtensor@tensorflow@@IEAA@PEAVArena@protobuf@google@@AEBV012@@Z\n")
+      def_fp.write("\t ?GetMetadata@LayoutProto@dtensor@tensorflow@@QEBA?AUMetadata@protobuf@google@@XZ\n")
+      def_fp.write("\t ?_LayoutProto_default_instance_@dtensor@tensorflow@@3ULayoutProtoDefaultTypeInternal@12@A\n")
 
 
     # Each symbols returned by undname matches the same position in candidates.

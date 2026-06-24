@@ -14,5 +14,9 @@ def repo():
         strip_prefix = "rapids-logger-{version}".format(version = RAPIDS_LOGGER_VERSION),
         urls = tf_mirror_urls("https://github.com/rapidsai/rapids-logger/archive/refs/tags/v{version}.tar.gz".format(version = RAPIDS_LOGGER_VERSION)),
         build_file = "//third_party/rapids_logger:rapids_logger.BUILD",
-        patch_file = ["//third_party/rapids_logger:smoke_test.cc.patch"],
+        patch_file = [
+            "//third_party/rapids_logger:msvc_export_macro.patch",
+            "//third_party/rapids_logger:msvc_avoid_version_header_collision.patch",
+            "//third_party/rapids_logger:smoke_test.cc.patch",
+        ],
     )

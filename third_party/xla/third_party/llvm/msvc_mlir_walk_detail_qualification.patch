@@ -1,0 +1,527 @@
+diff --git a/llvm/include/llvm/ADT/STLExtras.h b/llvm/include/llvm/ADT/STLExtras.h
+index 23da931..22cceb4 100644
+--- a/llvm/include/llvm/ADT/STLExtras.h
++++ b/llvm/include/llvm/ADT/STLExtras.h
+@@ -1171,6 +1171,9 @@ public:
+     assert(base == rhs.base && "incompatible iterators");
+     return index == rhs.index;
+   }
++  bool operator!=(const indexed_accessor_iterator &rhs) const {
++    return !(*this == rhs);
++  }
+   bool operator<(const indexed_accessor_iterator &rhs) const {
+     assert(base == rhs.base && "incompatible iterators");
+     return index < rhs.index;
+diff --git a/llvm/include/llvm/ADT/iterator.h b/llvm/include/llvm/ADT/iterator.h
+index 5d129ea..9e5a82c 100644
+--- a/llvm/include/llvm/ADT/iterator.h
++++ b/llvm/include/llvm/ADT/iterator.h
+@@ -179,11 +179,9 @@ public:
+     return tmp;
+   }
+ 
+-#ifndef __cpp_impl_three_way_comparison
+   bool operator!=(const DerivedT &RHS) const {
+     return !(static_cast<const DerivedT &>(*this) == RHS);
+   }
+-#endif
+ 
+   bool operator>(const DerivedT &RHS) const {
+     static_assert(
+diff --git a/llvm/lib/Transforms/Vectorize/VPlanPatternMatch.h b/llvm/lib/Transforms/Vectorize/VPlanPatternMatch.h
+index ba12415..edb4ab6 100644
+--- a/llvm/lib/Transforms/Vectorize/VPlanPatternMatch.h
++++ b/llvm/lib/Transforms/Vectorize/VPlanPatternMatch.h
+@@ -26,7 +26,7 @@ template <typename Val, typename Pattern> bool match(Val *V, const Pattern &P) {
+ /// A match functor that can be used as a UnaryPredicate in functional
+ /// algorithms like all_of.
+ template <typename Val, typename Pattern> auto match_fn(const Pattern &P) {
+-  return bind_back<match<Val, Pattern>>(P);
++  return [P](Val *V) { return match<Val, Pattern>(V, P); };
+ }
+ 
+ template <typename Pattern> bool match(VPUser *U, const Pattern &P) {
+@@ -36,7 +36,7 @@ template <typename Pattern> bool match(VPUser *U, const Pattern &P) {
+ 
+ /// Match functor for VPUser.
+ template <typename Pattern> auto match_fn(const Pattern &P) {
+-  return bind_back<match<Pattern>>(P);
++  return [P](VPUser *U) { return match<Pattern>(U, P); };
+ }
+ 
+ template <typename Pattern> bool match(VPSingleDefRecipe *R, const Pattern &P) {
+diff --git a/mlir/include/mlir/IR/AffineExpr.h b/mlir/include/mlir/IR/AffineExpr.h
+index 94eacdb..c18707f 100644
+--- a/mlir/include/mlir/IR/AffineExpr.h
++++ b/mlir/include/mlir/IR/AffineExpr.h
+@@ -113,7 +113,7 @@ public:
+   /// Walk all of the AffineExpr's in this expression in postorder. This allows
+   /// a lambda walk function that can either return `void` or a WalkResult. With
+   /// a WalkResult, interrupting is supported.
+-  template <typename FnT, typename RetT = detail::walkResultType<FnT>>
++  template <typename FnT, typename RetT = ::mlir::detail::walkResultType<FnT>>
+   RetT walk(FnT &&callback) const {
+     return walk<RetT>(*this, callback);
+   }
+diff --git a/mlir/include/mlir/IR/AttrTypeSubElements.h b/mlir/include/mlir/IR/AttrTypeSubElements.h
+index 234767d..72b6d5f 100644
+--- a/mlir/include/mlir/IR/AttrTypeSubElements.h
++++ b/mlir/include/mlir/IR/AttrTypeSubElements.h
+@@ -342,8 +342,8 @@ public:
+   /// Walk a range of attributes or types.
+   template <typename RangeT>
+   void walkRange(RangeT &&elements) {
+-    for (auto element : elements)
+-      walk(element);
++    for (auto it = elements.begin(), e = elements.end(); !(it == e); ++it)
++      walk(*it);
+   }
+ 
+ private:
+diff --git a/mlir/include/mlir/IR/Block.h b/mlir/include/mlir/IR/Block.h
+index 9235140..beb5685 100644
+--- a/mlir/include/mlir/IR/Block.h
++++ b/mlir/include/mlir/IR/Block.h
+@@ -313,8 +313,8 @@ public:
+   /// See Operation::walk for more details.
+   template <WalkOrder Order = WalkOrder::PostOrder,
+             typename Iterator = ForwardIterator, typename FnT,
+-            typename ArgT = detail::first_argument<FnT>,
+-            typename RetT = detail::walkResultType<FnT>>
++            typename ArgT = ::mlir::detail::first_argument<FnT>,
++            typename RetT = ::mlir::detail::walkResultType<FnT>>
+   RetT walk(FnT &&callback) {
+     if constexpr (std::is_same<ArgT, Block *>::value &&
+                   Order == WalkOrder::PreOrder) {
+@@ -366,14 +366,15 @@ public:
+   /// See Operation::walk for more details.
+   template <WalkOrder Order = WalkOrder::PostOrder,
+             typename Iterator = ForwardIterator, typename FnT,
+-            typename RetT = detail::walkResultType<FnT>>
++            typename RetT = ::mlir::detail::walkResultType<FnT>>
+   RetT walk(Block::iterator begin, Block::iterator end, FnT &&callback) {
+     for (auto &op : llvm::make_early_inc_range(llvm::make_range(begin, end))) {
+       if constexpr (std::is_same<RetT, WalkResult>::value) {
+-        if (detail::walk<Order, Iterator>(&op, callback).wasInterrupted())
++        if (::mlir::detail::walk<Order, Iterator>(&op, callback)
++                .wasInterrupted())
+           return WalkResult::interrupt();
+       } else {
+-        detail::walk<Order, Iterator>(&op, callback);
++        ::mlir::detail::walk<Order, Iterator>(&op, callback);
+       }
+     }
+     if constexpr (std::is_same<RetT, WalkResult>::value)
+diff --git a/mlir/include/mlir/IR/OpDefinition.h b/mlir/include/mlir/IR/OpDefinition.h
+index be92fe0..11ea5cc 100644
+--- a/mlir/include/mlir/IR/OpDefinition.h
++++ b/mlir/include/mlir/IR/OpDefinition.h
+@@ -163,7 +163,7 @@ public:
+   /// See Operation::walk for more details.
+   template <WalkOrder Order = WalkOrder::PostOrder,
+             typename Iterator = ForwardIterator, typename FnT,
+-            typename RetT = detail::walkResultType<FnT>>
++            typename RetT = ::mlir::detail::walkResultType<FnT>>
+   std::enable_if_t<llvm::function_traits<std::decay_t<FnT>>::num_args == 1,
+                    RetT>
+   walk(FnT &&callback) {
+@@ -191,7 +191,7 @@ public:
+   ///           return WalkResult::interrupt();
+   ///         return WalkResult::advance();
+   ///       });
+-  template <typename FnT, typename RetT = detail::walkResultType<FnT>>
++  template <typename FnT, typename RetT = ::mlir::detail::walkResultType<FnT>>
+   std::enable_if_t<llvm::function_traits<std::decay_t<FnT>>::num_args == 2,
+                    RetT>
+   walk(FnT &&callback) {
+diff --git a/mlir/include/mlir/IR/Operation.h b/mlir/include/mlir/IR/Operation.h
+index b201957..946a2be 100644
+--- a/mlir/include/mlir/IR/Operation.h
++++ b/mlir/include/mlir/IR/Operation.h
+@@ -791,11 +791,12 @@ public:
+   ///       });
+   template <WalkOrder Order = WalkOrder::PostOrder,
+             typename Iterator = ForwardIterator, typename FnT,
+-            typename RetT = detail::walkResultType<FnT>>
++            typename RetT = ::mlir::detail::walkResultType<FnT>>
+   std::enable_if_t<llvm::function_traits<std::decay_t<FnT>>::num_args == 1,
+                    RetT>
+   walk(FnT &&callback) {
+-    return detail::walk<Order, Iterator>(this, std::forward<FnT>(callback));
++    return ::mlir::detail::walk<Order, Iterator>(
++        this, std::forward<FnT>(callback));
+   }
+ 
+   /// Generic walker with a stage aware callback. Walk the operation by calling
+@@ -819,11 +820,11 @@ public:
+   ///           return WalkResult::interrupt();
+   ///         return WalkResult::advance();
+   ///       });
+-  template <typename FnT, typename RetT = detail::walkResultType<FnT>>
++  template <typename FnT, typename RetT = ::mlir::detail::walkResultType<FnT>>
+   std::enable_if_t<llvm::function_traits<std::decay_t<FnT>>::num_args == 2,
+                    RetT>
+   walk(FnT &&callback) {
+-    return detail::walk(this, std::forward<FnT>(callback));
++    return ::mlir::detail::walk(this, std::forward<FnT>(callback));
+   }
+ 
+   //===--------------------------------------------------------------------===//
+@@ -832,8 +833,8 @@ public:
+ 
+   /// Drop all uses of results of this operation.
+   void dropAllUses() {
+-    for (OpResult result : getOpResults())
+-      result.dropAllUses();
++    for (unsigned i = 0, e = getNumResults(); i != e; ++i)
++      getResult(i).dropAllUses();
+   }
+ 
+   using use_iterator = result_range::use_iterator;
+diff --git a/mlir/include/mlir/IR/Region.h b/mlir/include/mlir/IR/Region.h
+index 53d461d..dcd9279 100644
+--- a/mlir/include/mlir/IR/Region.h
++++ b/mlir/include/mlir/IR/Region.h
+@@ -280,8 +280,8 @@ public:
+   /// See Operation::walk for more details.
+   template <WalkOrder Order = WalkOrder::PostOrder,
+             typename Iterator = ForwardIterator, typename FnT,
+-            typename ArgT = detail::first_argument<FnT>,
+-            typename RetT = detail::walkResultType<FnT>>
++            typename ArgT = ::mlir::detail::first_argument<FnT>,
++            typename RetT = ::mlir::detail::walkResultType<FnT>>
+   RetT walk(FnT &&callback) {
+     if constexpr (std::is_same<ArgT, Region *>::value &&
+                   Order == WalkOrder::PreOrder) {
+diff --git a/mlir/include/mlir/IR/UseDefLists.h b/mlir/include/mlir/IR/UseDefLists.h
+index 2d60036..7a27477 100644
+--- a/mlir/include/mlir/IR/UseDefLists.h
++++ b/mlir/include/mlir/IR/UseDefLists.h
+@@ -124,21 +124,22 @@ private:
+ ///  * static IRObjectWithUseList *getUseList(IRValueT value);
+ ///    - Provide the use list that is attached to the given value.
+ template <typename DerivedT, typename IRValueT>
+-class IROperand : public detail::IROperandBase {
++class IROperand : public ::mlir::detail::IROperandBase {
+ public:
+-  IROperand(Operation *owner) : detail::IROperandBase(owner) {}
++  IROperand(Operation *owner) : ::mlir::detail::IROperandBase(owner) {}
+   IROperand(Operation *owner, IRValueT value)
+-      : detail::IROperandBase(owner), value(value) {
++      : ::mlir::detail::IROperandBase(owner), value(value) {
+     insertIntoCurrent();
+   }
+ 
+   /// We support a move constructor so IROperand's can be in vectors, but this
+   /// shouldn't be used by general clients.
+-  IROperand(IROperand &&other) : detail::IROperandBase(std::move(other)) {
++  IROperand(IROperand &&other)
++      : ::mlir::detail::IROperandBase(std::move(other)) {
+     *this = std::move(other);
+   }
+   IROperand &operator=(IROperand &&other) {
+-    detail::IROperandBase::operator=(std::move(other));
++    ::mlir::detail::IROperandBase::operator=(std::move(other));
+     value = other.value;
+     other.value = nullptr;
+     if (value)
+@@ -173,7 +174,7 @@ public:
+ 
+   /// \brief Remove this use of the operand.
+   void drop() {
+-    detail::IROperandBase::drop();
++    ::mlir::detail::IROperandBase::drop();
+     value = nullptr;
+   }
+ 
+@@ -224,8 +225,8 @@ public:
+                indices.size() &&
+            "indices vector expected to have a number of elements equal to the "
+            "number of uses");
+-    SmallVector<detail::IROperandBase *> shuffled(indices.size());
+-    detail::IROperandBase *ptr = firstUse;
++    SmallVector<::mlir::detail::IROperandBase *> shuffled(indices.size());
++    ::mlir::detail::IROperandBase *ptr = firstUse;
+     for (size_t idx = 0; idx < indices.size();
+          idx++, ptr = ptr->getNextOperandUsingThisValue())
+       shuffled[indices[idx]] = ptr;
+@@ -282,15 +283,15 @@ protected:
+ 
+ private:
+   /// Set use as the first use of the chain.
+-  void initFirstUse(detail::IROperandBase *use) {
++  void initFirstUse(::mlir::detail::IROperandBase *use) {
+     firstUse = use;
+     firstUse->initChainWithUse(&firstUse);
+   }
+ 
+-  detail::IROperandBase *firstUse = nullptr;
++  ::mlir::detail::IROperandBase *firstUse = nullptr;
+ 
+   /// Allow access to `firstUse`.
+-  friend detail::IROperandBase;
++  friend ::mlir::detail::IROperandBase;
+ };
+ 
+ //===----------------------------------------------------------------------===//
+@@ -305,7 +306,8 @@ class ValueUseIterator
+                                         std::forward_iterator_tag,
+                                         OperandType> {
+ public:
+-  ValueUseIterator(detail::IROperandBase *use = nullptr) : current(use) {}
++  ValueUseIterator(::mlir::detail::IROperandBase *use = nullptr)
++      : current(use) {}
+ 
+   /// Returns the operation that owns this use.
+   Operation *getUser() const { return current->getOwner(); }
+@@ -328,7 +330,7 @@ public:
+   }
+ 
+ protected:
+-  detail::IROperandBase *current;
++  ::mlir::detail::IROperandBase *current;
+ };
+ 
+ //===----------------------------------------------------------------------===//
+diff --git a/mlir/include/mlir/IR/Visitors.h b/mlir/include/mlir/IR/Visitors.h
+index 893f66a..b3639a2 100644
+--- a/mlir/include/mlir/IR/Visitors.h
++++ b/mlir/include/mlir/IR/Visitors.h
+@@ -270,12 +270,13 @@ WalkResult walk(Operation *op, function_ref<WalkResult(Operation *)> callback,
+ ///   op->walk([](Operation *op) { ... });
+ template <
+     WalkOrder Order = WalkOrder::PostOrder, typename Iterator = ForwardIterator,
+-    typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++    typename FuncTy, typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+     typename RetT = decltype(std::declval<FuncTy>()(std::declval<ArgT>()))>
+ std::enable_if_t<llvm::is_one_of<ArgT, Operation *, Region *, Block *>::value,
+                  RetT>
+ walk(Operation *op, FuncTy &&callback) {
+-  return detail::walk<Iterator>(op, function_ref<RetT(ArgT)>(callback), Order);
++  return ::mlir::detail::walk<Iterator>(
++      op, function_ref<RetT(ArgT)>(callback), Order);
+ }
+ 
+ /// Walk all of the operations of type 'ArgT' nested under and including the
+@@ -292,7 +293,7 @@ walk(Operation *op, FuncTy &&callback) {
+ ///   op->walk([](ReturnOp op) { ... });
+ template <
+     WalkOrder Order = WalkOrder::PostOrder, typename Iterator = ForwardIterator,
+-    typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++    typename FuncTy, typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+     typename RetT = decltype(std::declval<FuncTy>()(std::declval<ArgT>()))>
+ std::enable_if_t<
+     !llvm::is_one_of<ArgT, Operation *, Region *, Block *>::value &&
+@@ -303,8 +304,8 @@ walk(Operation *op, FuncTy &&callback) {
+     if (auto derivedOp = dyn_cast<ArgT>(op))
+       callback(derivedOp);
+   };
+-  return detail::walk<Iterator>(op, function_ref<RetT(Operation *)>(wrapperFn),
+-                                Order);
++  return ::mlir::detail::walk<Iterator>(
++      op, function_ref<RetT(Operation *)>(wrapperFn), Order);
+ }
+ 
+ /// Walk all of the operations of type 'ArgT' nested under and including the
+@@ -329,7 +330,7 @@ walk(Operation *op, FuncTy &&callback) {
+ ///   });
+ template <
+     WalkOrder Order = WalkOrder::PostOrder, typename Iterator = ForwardIterator,
+-    typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++    typename FuncTy, typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+     typename RetT = decltype(std::declval<FuncTy>()(std::declval<ArgT>()))>
+ std::enable_if_t<
+     !llvm::is_one_of<ArgT, Operation *, Region *, Block *>::value &&
+@@ -341,8 +342,8 @@ walk(Operation *op, FuncTy &&callback) {
+       return callback(derivedOp);
+     return WalkResult::advance();
+   };
+-  return detail::walk<Iterator>(op, function_ref<RetT(Operation *)>(wrapperFn),
+-                                Order);
++  return ::mlir::detail::walk<Iterator>(
++      op, function_ref<RetT(Operation *)>(wrapperFn), Order);
+ }
+ 
+ /// Generic walkers with stage aware callbacks.
+@@ -370,13 +371,14 @@ walk(Operation *op,
+ ///
+ /// Example:
+ ///   op->walk([](Operation *op, const WalkStage &stage) { ... });
+-template <typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++template <typename FuncTy,
++          typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+           typename RetT = decltype(std::declval<FuncTy>()(
+               std::declval<ArgT>(), std::declval<const WalkStage &>()))>
+ std::enable_if_t<std::is_same<ArgT, Operation *>::value, RetT>
+ walk(Operation *op, FuncTy &&callback) {
+-  return detail::walk(op,
+-                      function_ref<RetT(ArgT, const WalkStage &)>(callback));
++  return ::mlir::detail::walk(
++      op, function_ref<RetT(ArgT, const WalkStage &)>(callback));
+ }
+ 
+ /// Walk all of the operations of type 'ArgT' nested under and including the
+@@ -385,7 +387,8 @@ walk(Operation *op, FuncTy &&callback) {
+ ///
+ /// Example:
+ ///   op->walk([](ReturnOp op, const WalkStage &stage) { ... });
+-template <typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++template <typename FuncTy,
++          typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+           typename RetT = decltype(std::declval<FuncTy>()(
+               std::declval<ArgT>(), std::declval<const WalkStage &>()))>
+ std::enable_if_t<!std::is_same<ArgT, Operation *>::value &&
+@@ -396,7 +399,7 @@ walk(Operation *op, FuncTy &&callback) {
+     if (auto derivedOp = dyn_cast<ArgT>(op))
+       callback(derivedOp, stage);
+   };
+-  return detail::walk(
++  return ::mlir::detail::walk(
+       op, function_ref<RetT(Operation *, const WalkStage &)>(wrapperFn));
+ }
+ 
+@@ -410,7 +413,8 @@ walk(Operation *op, FuncTy &&callback) {
+ ///       return WalkResult::interrupt();
+ ///     return WalkResult::advance();
+ ///   });
+-template <typename FuncTy, typename ArgT = detail::first_argument<FuncTy>,
++template <typename FuncTy,
++          typename ArgT = ::mlir::detail::first_argument<FuncTy>,
+           typename RetT = decltype(std::declval<FuncTy>()(
+               std::declval<ArgT>(), std::declval<const WalkStage &>()))>
+ std::enable_if_t<!std::is_same<ArgT, Operation *>::value &&
+@@ -422,7 +426,7 @@ walk(Operation *op, FuncTy &&callback) {
+       return callback(derivedOp, stage);
+     return WalkResult::advance();
+   };
+-  return detail::walk(
++  return ::mlir::detail::walk(
+       op, function_ref<RetT(Operation *, const WalkStage &)>(wrapperFn));
+ }
+ 
+diff --git a/mlir/include/mlir/Support/StorageUniquer.h b/mlir/include/mlir/Support/StorageUniquer.h
+index b5f4df6..781ef3d 100644
+--- a/mlir/include/mlir/Support/StorageUniquer.h
++++ b/mlir/include/mlir/Support/StorageUniquer.h
+@@ -287,7 +287,7 @@ private:
+              function_ref<LogicalResult(StorageAllocator &)> mutationFn);
+ 
+   /// The internal implementation class.
+-  std::unique_ptr<detail::StorageUniquerImpl> impl;
++  std::unique_ptr<::mlir::detail::StorageUniquerImpl> impl;
+ 
+   //===--------------------------------------------------------------------===//
+   // Key Construction
+@@ -298,8 +298,8 @@ private:
+   /// try to directly construct the 'ImplTy::KeyTy' with the provided arguments.
+   template <typename ImplTy, typename... Args>
+   static typename ImplTy::KeyTy getKey(Args &&...args) {
+-    if constexpr (llvm::is_detected<detail::has_impltype_getkey_t, ImplTy,
+-                                    Args...>::value)
++    if constexpr (llvm::is_detected<::mlir::detail::has_impltype_getkey_t,
++                                    ImplTy, Args...>::value)
+       return ImplTy::getKey(std::forward<Args>(args)...);
+     else
+       return typename ImplTy::KeyTy(std::forward<Args>(args)...);
+@@ -315,8 +315,8 @@ private:
+   /// 'DerivedKey' for generating a hash.
+   template <typename ImplTy, typename DerivedKey>
+   static ::llvm::hash_code getHash(const DerivedKey &derivedKey) {
+-    if constexpr (llvm::is_detected<detail::has_impltype_hash_t, ImplTy,
+-                                    DerivedKey>::value)
++    if constexpr (llvm::is_detected<::mlir::detail::has_impltype_hash_t,
++                                    ImplTy, DerivedKey>::value)
+       return ImplTy::hashKey(derivedKey);
+     else
+       return DenseMapInfo<DerivedKey>::getHashValue(derivedKey);
+diff --git a/mlir/include/mlir/Support/Timing.h b/mlir/include/mlir/Support/Timing.h
+index 50ae847..6c829d9 100644
+--- a/mlir/include/mlir/Support/Timing.h
++++ b/mlir/include/mlir/Support/Timing.h
+@@ -162,7 +162,7 @@ protected:
+   virtual void hideTimer(void *handle) {}
+ 
+ protected:
+-  const std::unique_ptr<detail::TimingManagerImpl> impl;
++  const std::unique_ptr<::mlir::detail::TimingManagerImpl> impl;
+ 
+   // Allow `TimingIdentifier::get` access to the private impl details.
+   friend class TimingIdentifier;
+@@ -460,7 +460,7 @@ protected:
+   void hideTimer(void *handle) override;
+ 
+ private:
+-  const std::unique_ptr<detail::DefaultTimingManagerImpl> impl;
++  const std::unique_ptr<::mlir::detail::DefaultTimingManagerImpl> impl;
+   std::unique_ptr<OutputStrategy> out;
+ };
+ 
+diff --git a/mlir/include/mlir/Support/TypeID.h b/mlir/include/mlir/Support/TypeID.h
+index 459e9da..4010ee8 100644
+--- a/mlir/include/mlir/Support/TypeID.h
++++ b/mlir/include/mlir/Support/TypeID.h
+@@ -243,7 +243,7 @@ public:
+ 
+ template <typename T>
+ TypeID TypeID::get() {
+-  return detail::TypeIDResolver<T>::resolveTypeID();
++  return ::mlir::detail::TypeIDResolver<T>::resolveTypeID();
+ }
+ template <template <typename> class Trait>
+ TypeID TypeID::get() {
+diff --git a/mlir/lib/Dialect/Linalg/Transforms/Vectorization.cpp b/mlir/lib/Dialect/Linalg/Transforms/Vectorization.cpp
+index a2e38c9..3d610f8 100644
+--- a/mlir/lib/Dialect/Linalg/Transforms/Vectorization.cpp
++++ b/mlir/lib/Dialect/Linalg/Transforms/Vectorization.cpp
+@@ -880,7 +880,7 @@ tensorExtractVectorizationPrecondition(Operation *op, bool vectorizeNDExtract) {
+ 
+   // Check the index type, but only for non 0-d tensors (for which we do need
+   // access indices).
+-  if (not extractOp.getIndices().empty()) {
++  if (!extractOp.getIndices().empty()) {
+     if (!VectorType::isValidElementType(extractOp.getIndices()[0].getType()))
+       return failure();
+   }
+diff --git a/mlir/lib/Dialect/SparseTensor/Transforms/SparseStorageSpecifierToLLVM.cpp b/mlir/lib/Dialect/SparseTensor/Transforms/SparseStorageSpecifierToLLVM.cpp
+index 6dfffbb..a905d0f 100644
+--- a/mlir/lib/Dialect/SparseTensor/Transforms/SparseStorageSpecifierToLLVM.cpp
++++ b/mlir/lib/Dialect/SparseTensor/Transforms/SparseStorageSpecifierToLLVM.cpp
+@@ -230,7 +230,7 @@ StorageSpecifierToLLVMTypeConverter::StorageSpecifierToLLVMTypeConverter() {
+ // Storage specifier conversion rules.
+ //===----------------------------------------------------------------------===//
+ 
+-template <typename Base, typename SourceOp>
++template <typename Derived, typename SourceOp>
+ class SpecifierGetterSetterOpConverter : public OpConversionPattern<SourceOp> {
+ public:
+   using OpAdaptor = typename SourceOp::Adaptor;
+@@ -242,17 +242,17 @@ public:
+     SpecifierStructBuilder spec(adaptor.getSpecifier());
+     switch (op.getSpecifierKind()) {
+     case StorageSpecifierKind::LvlSize: {
+-      Value v = Base::onLvlSize(rewriter, op, spec, (*op.getLevel()));
++      Value v = Derived::onLvlSize(rewriter, op, spec, (*op.getLevel()));
+       rewriter.replaceOp(op, v);
+       return success();
+     }
+     case StorageSpecifierKind::DimOffset: {
+-      Value v = Base::onDimOffset(rewriter, op, spec, (*op.getLevel()));
++      Value v = Derived::onDimOffset(rewriter, op, spec, (*op.getLevel()));
+       rewriter.replaceOp(op, v);
+       return success();
+     }
+     case StorageSpecifierKind::DimStride: {
+-      Value v = Base::onDimStride(rewriter, op, spec, (*op.getLevel()));
++      Value v = Derived::onDimStride(rewriter, op, spec, (*op.getLevel()));
+       rewriter.replaceOp(op, v);
+       return success();
+     }
+@@ -266,7 +266,7 @@ public:
+         lvl = (*op.getLevel());
+       unsigned idx =
+           layout.getMemRefFieldIndex(toFieldKind(op.getSpecifierKind()), lvl);
+-      Value v = Base::onMemSize(rewriter, op, spec, idx);
++      Value v = Derived::onMemSize(rewriter, op, spec, idx);
+       rewriter.replaceOp(op, v);
+       return success();
+     }

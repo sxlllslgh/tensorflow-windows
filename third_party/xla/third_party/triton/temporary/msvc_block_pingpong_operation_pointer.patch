@@ -1,0 +1,11 @@
+diff --git a/third_party/amd/lib/TritonAMDGPUTransforms/BlockPingpong.cpp b/third_party/amd/lib/TritonAMDGPUTransforms/BlockPingpong.cpp
+--- a/third_party/amd/lib/TritonAMDGPUTransforms/BlockPingpong.cpp
++++ b/third_party/amd/lib/TritonAMDGPUTransforms/BlockPingpong.cpp
+@@ -849,5 +849,6 @@ Pingponger::transformTwoClusterWithLocalLoadAndAll(OpBuilder &builder,
+                                                    Location loc) {
+-  Operation *gLoadRhs = useAsyncCopy ? asyncCopyOps[1] : gLoadOps[1];
++  Operation *gLoadRhs =
++      useAsyncCopy ? asyncCopyOps[1].getOperation() : gLoadOps[1].getOperation();
+   builder.setInsertionPointAfter(gLoadRhs);
+   updateOpInsertion(gLoadRhs);
+ 

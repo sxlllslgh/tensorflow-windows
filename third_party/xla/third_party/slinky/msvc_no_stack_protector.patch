@@ -1,0 +1,15 @@
+diff --git a/slinky/base/util.h b/slinky/base/util.h
+--- a/slinky/base/util.h
++++ b/slinky/base/util.h
+@@ -59,7 +59,11 @@
+ // alloca() will cause stack-smashing code to be inserted;
+ // while laudable, we use alloca() in time-critical code
+ // and don't want it inserted there.
++#if defined(_MSC_VER) && !defined(__clang__)
++#define SLINKY_NO_STACK_PROTECTOR /* nothing */
++#else
+ #define SLINKY_NO_STACK_PROTECTOR __attribute__((no_stack_protector))
++#endif
+ #else
+ #define SLINKY_NO_STACK_PROTECTOR /* nothing */
+ #endif

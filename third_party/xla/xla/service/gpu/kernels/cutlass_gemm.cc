@@ -58,19 +58,19 @@ static constexpr const char* kInitialize = "xla_cutlass_kernel_initialize";
 static constexpr const char* kKernelSymbol = "xla_cutlass_kernel_symbol";
 
 static void* Dlopen(const char* path) {
-#if defined(PLATFORM_WINDOWS)
+#if defined(_WIN32)
   return nullptr;
 #else
   return dlopen(path, RTLD_LAZY);
-#endif  // defined(PLATFORM_WINDOWS)
+#endif  // defined(_WIN32)
 }
 
 static void* Dlsym(void* handle, const char* name) {
-#if defined(PLATFORM_WINDOWS)
+#if defined(_WIN32)
   return nullptr;
 #else
   return dlsym(handle, name);
-#endif  // defined(PLATFORM_WINDOWS)
+#endif  // defined(_WIN32)
 }
 
 //===----------------------------------------------------------------------===//

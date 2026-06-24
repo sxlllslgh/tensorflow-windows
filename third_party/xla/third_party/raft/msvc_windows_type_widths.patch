@@ -1,0 +1,92 @@
+diff --git a/cpp/include/raft/core/mdspan.hpp b/cpp/include/raft/core/mdspan.hpp
+--- a/cpp/include/raft/core/mdspan.hpp
++++ b/cpp/include/raft/core/mdspan.hpp
+@@ -48,7 +48,7 @@ struct padding {
+   static_assert(ByteAlignment % sizeof(ValueType) == 0 || sizeof(ValueType) % ByteAlignment == 0,
+                 "std::experimental::padding sizeof(ValueType) has to be multiple or "
+                 "divider of ByteAlignment.");
+-  static constexpr size_t value = std::max(ByteAlignment / sizeof(ValueType), 1ul);
++  static constexpr size_t value = std::max(ByteAlignment / sizeof(ValueType), size_t{1});
+ };
+ 
+ // alignment fixed to 128 bytes
+@@ -104,7 +104,7 @@ struct is_input_mdspan<T, std::void_t<decltype(__takes_an_mdspan_ptr(std::declva
+ 
+ template <typename T, typename = void>
+ struct is_output_mdspan : std::false_type {};
+ template <typename T>
+ struct is_output_mdspan<T, std::void_t<decltype(__takes_an_mdspan_ptr(std::declval<T*>()))>>
+-  : std::bool_constant<not std::is_const_v<typename T::element_type>> {};
++  : std::bool_constant<!std::is_const_v<typename T::element_type>> {};
+ 
+ template <typename T>
+ using is_mdspan_t = is_mdspan<std::remove_const_t<T>>;
+diff --git a/cpp/include/raft/core/mdbuffer.cuh b/cpp/include/raft/core/mdbuffer.cuh
+--- a/cpp/include/raft/core/mdbuffer.cuh
++++ b/cpp/include/raft/core/mdbuffer.cuh
+@@ -968,7 +968,7 @@ struct is_input_mdbuffer<T, std::void_t<decltype(__takes_an_mdbuffer_ptr(std::de
+ 
+ template <typename T, typename = void>
+ struct is_output_mdbuffer : std::false_type {};
+ template <typename T>
+ struct is_output_mdbuffer<T, std::void_t<decltype(__takes_an_mdbuffer_ptr(std::declval<T*>()))>>
+-  : std::bool_constant<not std::is_const_v<typename T::element_type>> {};
++  : std::bool_constant<!std::is_const_v<typename T::element_type>> {};
+ 
+ template <typename T>
+ using is_mdbuffer_t = is_mdbuffer<T>;
+diff --git a/cpp/include/raft/util/vectorized.cuh b/cpp/include/raft/util/vectorized.cuh
+--- a/cpp/include/raft/util/vectorized.cuh
++++ b/cpp/include/raft/util/vectorized.cuh
+@@ -224,7 +224,8 @@ struct IOType<uint64_t, 2> {
+ struct IOType<uint64_t, 2> {
+   typedef uint4 Type;
+ };
++#if !defined(_WIN32)
+ template <>
+ struct IOType<unsigned long long, 1> {
+   typedef unsigned long long Type;
+ };
+@@ -233,6 +234,7 @@ struct IOType<unsigned long long, 2> {
+   typedef uint4 Type;
+ };
++#endif
+ template <>
+ struct IOType<double, 1> {
+   typedef double Type;
+ };
+diff --git a/cpp/include/raft/util/device_atomics.cuh b/cpp/include/raft/util/device_atomics.cuh
+--- a/cpp/include/raft/util/device_atomics.cuh
++++ b/cpp/include/raft/util/device_atomics.cuh
+@@ -256,6 +256,7 @@ struct genericAtomicOperationImpl<T, Op, 8> {
+ // Then, this computes as `unsigned long long int` with `atomicAdd`
+ // @sa https://en.wikipedia.org/wiki/Two%27s_complement
++#if !defined(_WIN32)
+ template <>
+ struct genericAtomicOperationImpl<long int, DeviceSum, 8> {
+   using T = long int;
+   __forceinline__ __device__ T operator()(T* addr, T const& update_value, DeviceSum op)
+@@ -278,6 +279,7 @@ struct genericAtomicOperationImpl<unsigned long int, DeviceSum, 8> {
+   }
+ };
+ 
++#endif
+ // CUDA natively supports `unsigned long long int` for `atomicAdd`,
+ // but doesn't supports `long long int`.
+ // However, since the signed integer is represented as Two's complement,
+@@ -298,6 +300,7 @@ struct genericAtomicOperationImpl<long long int, DeviceSum, 8> {
+ };
+ 
++#if !defined(_WIN32)
+ template <>
+ struct genericAtomicOperationImpl<unsigned long int, DeviceMin, 8> {
+   using T = unsigned long int;
+   __forceinline__ __device__ T operator()(T* addr, T const& update_value, DeviceMin op)
+@@ -321,6 +324,7 @@ struct genericAtomicOperationImpl<unsigned long int, DeviceMax, 8> {
+   }
+ };
+ 
++#endif
+ template <typename T>
+ struct genericAtomicOperationImpl<T, DeviceAnd, 8> {
+   __forceinline__ __device__ T operator()(T* addr, T const& update_value, DeviceAnd op)

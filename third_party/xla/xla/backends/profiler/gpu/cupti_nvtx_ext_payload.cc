@@ -665,9 +665,11 @@ void CuptiParseNvtxPayload(uint32_t cupti_domain_id,
                            std::string& result_str) {
   if (payload_data != nullptr && payload_data->payload != nullptr &&
       payload_data->size > 0) {
+    NvtxSchemaEntry payload_entry;
+    payload_entry.type = payload_data->schemaId;
+    payload_entry.name = "";
     ParseNvtxExtPayloadEntry(
-        NvtxDomainSchemas::ForDomain(cupti_domain_id),
-        NvtxSchemaEntry{.type = payload_data->schemaId, .name = ""},
+        NvtxDomainSchemas::ForDomain(cupti_domain_id), payload_entry,
         reinterpret_cast<const char*>(payload_data->payload),
         payload_data->size, result_str, /*depth=*/0);
   }

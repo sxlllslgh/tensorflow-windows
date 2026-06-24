@@ -84,3 +84,83 @@ diff --git a/xprof/convert/trace_viewer/trace_events.cc b/xprof/convert/trace_vi
        } else {
          return std::make_pair(kLayerResolutions[i], kLayerResolutions[i - 1]);
        }
+diff --git a/xprof/utils/op_metrics_db_utils.cc b/xprof/utils/op_metrics_db_utils.cc
+--- a/xprof/utils/op_metrics_db_utils.cc
++++ b/xprof/utils/op_metrics_db_utils.cc
+@@ -399,8 +399,10 @@ XEventsOpMetricsDbBuilder::OpKey GetOpKeyFromXEvent(
+     const tsl::profiler::XEventVisitor& event) {
+   std::optional<XStatVisitor> stat = event.GetStat(StatType::kStepIdleTimePs);
+   if (stat.has_value()) {
+-    return {.program_id = std::numeric_limits<uint64_t>::max(),
+-            .symbol_id = std::numeric_limits<uint64_t>::max()};
++    XEventsOpMetricsDbBuilder::OpKey op_key;
++    op_key.program_id = std::numeric_limits<uint64_t>::max();
++    op_key.symbol_id = std::numeric_limits<uint64_t>::max();
++    return op_key;
+   }
+ 
+   XEventsOpMetricsDbBuilder::OpKey op_key;
+diff --git a/xprof/convert/xplane_to_step_events.cc b/xprof/convert/xplane_to_step_events.cc
+--- a/xprof/convert/xplane_to_step_events.cc
++++ b/xprof/convert/xplane_to_step_events.cc
+@@ -326,11 +326,12 @@ StepEvents ConvertTpuDeviceTraceXLineToStepEvents(const uint64 device_id,
+     auto group_id_stat = event.GetStat(StatType::kGroupId);
+     if (!group_id_stat.has_value()) return;
+     int64_t group_id = group_id_stat->IntOrUintValue();
+-    event_stack.Push(ParentRef{
+-        .event = event,
+-        .device_timespan = tsl::profiler::GetDeviceEventTimespan(event),
+-        .group_id = group_id,
+-    });
++    event_stack.Push(ParentRef{
++        event,
++        tsl::profiler::GetDeviceEventTimespan(event),
++        0,
++        group_id,
++    });
+ 
+     if (auto all_reduce_unique_id_stat =
+             event.GetStat(StatType::kAllReduceUniqueId)) {
+diff --git a/xprof/convert/hlo_proto_to_memory_visualization_utils.cc b/xprof/convert/hlo_proto_to_memory_visualization_utils.cc
+--- a/xprof/convert/hlo_proto_to_memory_visualization_utils.cc
++++ b/xprof/convert/hlo_proto_to_memory_visualization_utils.cc
+@@ -471,9 +471,8 @@ std::vector<StackFrameInfo> ExtractStackFrames(
+         file_name = stack_frame_index.file_names(file_name_id - 1);
+       }
+     }
+-    result.emplace_back(StackFrameInfo{.file_name = std::move(file_name),
+-                                       .line_number = line_number,
+-                                       .column_number = column_number});
++    result.emplace_back(
++        StackFrameInfo{std::move(file_name), line_number, column_number});
+   }
+   return result;
+ }
+diff --git a/xprof/convert/xplane_to_op_metrics_db.cc b/xprof/convert/xplane_to_op_metrics_db.cc
+--- a/xprof/convert/xplane_to_op_metrics_db.cc
++++ b/xprof/convert/xplane_to_op_metrics_db.cc
+@@ -287,7 +287,7 @@ OpMetricsDb ConvertTpuDeviceTraceXPlaneToOpMetricsDb(
+       tsl::profiler::Timespan timespan = GetDeviceEventTimespan(event);
+       track_first_and_last_op_timestamps(event);
+ 
+-      event_stack.Push({.event = event, .device_timespan = timespan});
++      event_stack.Push(ParentReference{event, timespan, 0});
+     });
+     event_stack.Flush();
+   });
+diff --git a/xprof/utils/hlo_module_utils.h b/xprof/utils/hlo_module_utils.h
+--- a/xprof/utils/hlo_module_utils.h
++++ b/xprof/utils/hlo_module_utils.h
+@@ -104,10 +104,7 @@ inline tsl::profiler::OpSourceInfo GetSourceInfo(
+     const xla::HloInstruction& instr) {
+   const auto stack_frame_id = instr.metadata().stack_frame_id();
+-  return {.source_file = instr.metadata().source_file(),
+-          .source_line = instr.metadata().source_line(),
+-          .stack_frame = stack_frame_id != 0
+-                             ? GetOpLocationStack(stack_frame_id, instr)
+-                             : ""};
++  return {instr.metadata().source_file(), instr.metadata().source_line(),
++          stack_frame_id != 0 ? GetOpLocationStack(stack_frame_id, instr) : ""};
+ }
+ 
+ }  // namespace profiler

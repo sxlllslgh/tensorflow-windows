@@ -439,9 +439,13 @@ TFTPU_CAPI_EXPORT int TpuTopology_AvailableCoresPerChip(
 
 // Returns the number of cores per Chip or -1 if the TPU system is not
 // available.
+}  // extern "C"
+
 TFTPU_CAPI_EXPORT absl::StatusOr<int>
 TpuTopology_MaybeAvailableSparseCoresPerLogicalDevice(
     TpuCoreTypeEnum tpu_core_type);
+
+extern "C" {
 
 // Recycle unused service port.
 TFTPU_CAPI_EXPORT void TpuNetUtil_RecycleUnusedPort(int port);

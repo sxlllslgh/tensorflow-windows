@@ -370,6 +370,7 @@ cc_library(
         "//tensorflow/core/platform:hash",
         "@com_google_absl//absl/container:flat_hash_map",
         "@com_google_absl//absl/container:flat_hash_set",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -463,6 +464,7 @@ cc_library(
         "//tensorflow/core/grappler/utils:transitive_fanin",
         "@com_google_absl//absl/container:flat_hash_map",
         "@com_google_absl//absl/container:flat_hash_set",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -772,7 +774,10 @@ cc_library(
     name = "custom_graph_optimizer_registry_impl",
     srcs = ["custom_graph_optimizer_registry.cc"],
     hdrs = ["custom_graph_optimizer_registry.h"],
-    visibility = ["//tensorflow:__subpackages__"],
+    visibility = [
+        "//tensorflow:__subpackages__",
+        "//tensorflow:internal",
+    ],
     deps = [
         ":custom_graph_optimizer",
         "//tensorflow/core:lib",
@@ -1045,6 +1050,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
         "//tensorflow/core:protos_all_cc",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

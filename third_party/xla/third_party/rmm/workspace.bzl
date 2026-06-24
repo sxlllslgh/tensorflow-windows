@@ -14,5 +14,13 @@ def repo():
         strip_prefix = "rmm-{version}".format(version = RMM_VERSION),
         urls = tf_mirror_urls("https://github.com/rapidsai/rmm/archive/refs/tags/v{version}.tar.gz".format(version = RMM_VERSION)),
         build_file = "//third_party/rmm:rmm.BUILD",
-        patch_file = ["//third_party/rmm:logger_macros.hpp.patch"],
+        patch_file = [
+            "//third_party/rmm:logger_macros.hpp.patch",
+            "//third_party/rmm:msvc_avoid_version_header_collision.patch",
+            "//third_party/rmm:msvc_alt_tokens.patch",
+            "//third_party/rmm:cuda_13_3_memory_resource_api.patch",
+            "//third_party/rmm:cuda_13_3_resource_ref_bridge.patch",
+            "//third_party/rmm:cuda_13_3_resource_ref_pointer_bridge.patch",
+            "//third_party/rmm:cuda_13_3_resource_ref_extra_ops.patch",
+        ],
     )

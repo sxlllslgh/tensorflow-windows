@@ -21,6 +21,7 @@ def repo():
             "//third_party/absl:build_dll.patch",
             "//third_party/absl:endian.patch",
             "//third_party/absl:rules_cc.patch",
+            "//third_party/absl:absl_hash_msvc_nvcc.patch",
         ],
         repo_mapping = {
             "@google_benchmark": "@com_google_benchmark",

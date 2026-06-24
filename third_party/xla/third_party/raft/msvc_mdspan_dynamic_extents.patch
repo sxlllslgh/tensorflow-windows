@@ -1,0 +1,23 @@
+diff --git a/cpp/include/raft/core/mdspan.hpp b/cpp/include/raft/core/mdspan.hpp
+--- a/cpp/include/raft/core/mdspan.hpp
++++ b/cpp/include/raft/core/mdspan.hpp
+@@ -78,7 +78,10 @@ using enable_if_layout_padded =
+  *     `typename = ensure_integral_extents<Extents...>`
+  */
+ template <typename... Extents>
+ using ensure_integral_extents = std::enable_if_t<std::conjunction_v<std::is_integral<Extents>...>>;
+ 
++template <typename>
++inline constexpr size_t dynamic_extent_for_v = dynamic_extent;
++
+ /**
+  * @\brief Template checks and helpers to determine if type T is an std::mdspan
+@@ -214,7 +217,7 @@
+ template <typename IndexType, typename... Extents, typename = ensure_integral_extents<Extents...>>
+ constexpr auto make_extents(Extents... exts)
+ {
+-  return extents<IndexType, ((void)exts, dynamic_extent)...>{exts...};
++  return extents<IndexType, dynamic_extent_for_v<Extents>...>{exts...};
+ }
+ 
+ /**

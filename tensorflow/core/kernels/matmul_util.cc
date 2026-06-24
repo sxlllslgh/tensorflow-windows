@@ -157,24 +157,20 @@ PlanAndAlgorithms::GetOrCreate(se::Stream* stream,
 
     // `A` and `B` swapped (see above re. column-major output).
     se::gpu::GemmConfig cfg = {
-        .lhs_layout =
-            se::gpu::MatrixLayout{xlatype, rows_a, cols_a, kRowMajor, batch_sz,
-                                  std::nullopt, batch_stride_a, params.trans_a},
-        .rhs_layout =
-            se::gpu::MatrixLayout{xlatype, rows_b, cols_b, kRowMajor, batch_sz,
-                                  std::nullopt, batch_stride_b, params.trans_b},
-        .c_layout =
-            se::gpu::MatrixLayout{xlatype, rows_c, cols_c, kRowMajor, batch_sz},
-        .output_layout =
-            se::gpu::MatrixLayout{xlatype, rows_c, cols_c, kRowMajor, batch_sz},
-        .alpha = xla::complex128{1.0, 0.0},
-        .beta = 0.0,
-        .compute_precision = se::blas::kDefaultComputePrecision,
-        .precision_algorithm = xla::PrecisionConfig::ALG_UNSET,
-        .algorithm = {},
-        .grad_x = false,
-        .grad_y = false,
-        .compute_type = computation_type,
+        se::gpu::MatrixLayout{xlatype, rows_a, cols_a, kRowMajor, batch_sz,
+                              std::nullopt, batch_stride_a, params.trans_a},
+        se::gpu::MatrixLayout{xlatype, rows_b, cols_b, kRowMajor, batch_sz,
+                              std::nullopt, batch_stride_b, params.trans_b},
+        se::gpu::MatrixLayout{xlatype, rows_c, cols_c, kRowMajor, batch_sz},
+        se::gpu::MatrixLayout{xlatype, rows_c, cols_c, kRowMajor, batch_sz},
+        xla::complex128{1.0, 0.0},
+        0.0,
+        se::blas::kDefaultComputePrecision,
+        xla::PrecisionConfig::ALG_UNSET,
+        {},
+        false,
+        false,
+        computation_type,
     };
 
     TF_ASSIGN_OR_RETURN(auto plan, se::gpu::BlasLt::GetMatmulPlan(

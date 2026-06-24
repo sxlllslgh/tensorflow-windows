@@ -1,0 +1,19 @@
+diff --git a/riegeli/base/compare.h b/riegeli/base/compare.h
+--- a/riegeli/base/compare.h
++++ b/riegeli/base/compare.h
+@@ -17,6 +17,14 @@
+ #define RIEGELI_BASE_COMPARE_H_
+ 
+ #include <type_traits>
+ 
++// MSVC can expose the implementation feature-test macro before this file is
++// compiled as C++20. TensorFlow builds Riegeli as C++17 on Windows, so keep
++// the pre-C++20 emulation path active in that configuration.
++#if defined(_MSC_VER) && !defined(__clang__) && __cplusplus < 202002L
++#undef __cpp_impl_three_way_comparison
++#define __cpp_impl_three_way_comparison 0
++#endif
++
+ #include "absl/strings/string_view.h"  // IWYU pragma: keep
+ #if !__cpp_impl_three_way_comparison
+ #include "absl/types/compare.h"

@@ -8,13 +8,13 @@ load("@bazel_tools//tools/python:toolchain.bzl", "py_runtime_pair")
 
 py_runtime(
     name = "py2_runtime",
-    interpreter = "%{PYTHON_INTERPRETER}",
+    %{PYTHON_INTERPRETER_ATTR}
     python_version = "PY2",
 )
 
 py_runtime(
     name = "py3_runtime",
-    interpreter = "%{PYTHON_INTERPRETER}",
+    %{PYTHON_INTERPRETER_ATTR}
     python_version = "PY3",
 )
 

@@ -165,7 +165,11 @@ GpuHostOffloadingAllocator::GpuHostOffloadingAllocator(
     : transfer_allocator_(
           std::make_unique<TransferBufferSubAllocator>(executor),
           /*total_memory=*/256 * k1GB, /*name=*/"HostOffloading",
-          tsl::BFCAllocator::Options{.allow_retry_on_failure = false}) {}
+          [] {
+            tsl::BFCAllocator::Options opts;
+            opts.allow_retry_on_failure = false;
+            return opts;
+          }()) {}
 
 absl::StatusOr<std::unique_ptr<HostOffloadingAllocator::Buffer>>
 GpuHostOffloadingAllocator::AllocateTransferBuffer(size_t num_bytes) {

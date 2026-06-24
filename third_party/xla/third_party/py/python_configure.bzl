@@ -15,6 +15,30 @@ def _get_python_interpreter():
     )
     return "@{}//:python".format(python_toolchain_name)
 
+def _normalize_path(path):
+    return path.replace("\\", "/")
+
+def _is_python_interpreter_path(value):
+    if len(value) >= 3 and value[1:3] == ":/":
+        return True
+    if value.startswith("/"):
+        return True
+    return False
+
+def _get_configured_python_interpreter(repository_ctx):
+    python_bin_path = repository_ctx.attr.environ.get(PYTHON_BIN_PATH)
+    if not python_bin_path:
+        python_bin_path = repository_ctx.os.environ.get(PYTHON_BIN_PATH)
+    if python_bin_path:
+        return _normalize_path(python_bin_path)
+    return repository_ctx.attr.python_interpreter
+
+def _get_python_interpreter_attr(repository_ctx):
+    python_interpreter = _get_configured_python_interpreter(repository_ctx)
+    if _is_python_interpreter_path(python_interpreter):
+        return "interpreter_path = \"%s\"," % python_interpreter
+    return "interpreter = \"%s\"," % python_interpreter
+
 def _create_local_python_repository(repository_ctx):
     """Creates the repository containing files set up to build with Python."""
 
@@ -26,7 +50,7 @@ def _create_local_python_repository(repository_ctx):
         repository_ctx.attr.build_tpl,
         {
             "%{PLATFORM_CONSTRAINT}": platform_constraint,
-            "%{PYTHON_INTERPRETER}": repository_ctx.attr.python_interpreter,
+            "%{PYTHON_INTERPRETER_ATTR}": _get_python_interpreter_attr(repository_ctx),
         },
     )
 
@@ -42,6 +66,7 @@ _ENVIRONS = [
 
 local_python_configure = repository_rule(
     implementation = _create_local_python_repository,
+    environ = _ENVIRONS,
     attrs = {
         "environ": attr.string_dict(),
         "platform_constraint": attr.string(),
@@ -64,7 +89,9 @@ remote_python_configure = repository_rule(
 
 python_configure = repository_rule(
     implementation = _python_autoconf_impl,
+    environ = _ENVIRONS,
     attrs = {
+        "environ": attr.string_dict(),
         "platform_constraint": attr.string(),
         "build_tpl": attr.label(default = Label("//third_party/py:BUILD.tpl")),
         "python_interpreter": attr.string(default = _get_python_interpreter()),

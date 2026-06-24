@@ -1,0 +1,26 @@
+diff --git a/cpp/include/rmm/resource_ref.hpp b/cpp/include/rmm/resource_ref.hpp
+--- a/cpp/include/rmm/resource_ref.hpp
++++ b/cpp/include/rmm/resource_ref.hpp
+@@ -69,6 +69,22 @@ class device_async_resource_ref {
+     res_->deallocate_async(ptr, bytes, alignment, stream);
+   }
+ 
++  void deallocate(void* ptr, std::size_t bytes)
++  {
++    res_->deallocate(ptr, bytes);
++  }
++
++  void deallocate(void* ptr, std::size_t bytes, std::size_t alignment)
++  {
++    res_->deallocate(ptr, bytes, alignment);
++  }
++
++  [[nodiscard]] friend bool operator==(device_async_resource_ref lhs,
++                                       device_async_resource_ref rhs) noexcept
++  {
++    return lhs.res_->is_equal(*rhs.res_);
++  }
++
+  private:
+   mr::device_memory_resource* res_;
+ };

@@ -135,9 +135,9 @@ class TFRecordDatasetOp::Dataset : public DatasetBase {
         : DatasetIterator<Dataset>(params) {}
 
     absl::Status Initialize(IteratorContext* ctx) override {
-      LogFilenamesOptions log_filenames_options = {
-          .files = dataset()->filenames_,
-          .data_service_address = ctx->data_service_address()};
+      LogFilenamesOptions log_filenames_options;
+      log_filenames_options.files = dataset()->filenames_;
+      log_filenames_options.data_service_address = ctx->data_service_address();
       LogFilenames(log_filenames_options);
       return absl::OkStatus();
     }

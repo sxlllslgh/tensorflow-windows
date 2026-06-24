@@ -16,7 +16,6 @@ limitations under the License.
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 
 #include "absl/algorithm/container.h"
@@ -56,6 +55,26 @@ namespace {
   OpBuilder::InsertionGuard guard(builder);
   builder.setInsertionPoint(op);
   return guard;
+}
+
+SmallVector<Value> PermuteValues(ValueRange range,
+                                 ArrayRef<int64_t> permutation) {
+  SmallVector<Value> result;
+  result.reserve(range.size());
+  for (int64_t dim : permutation) {
+    result.push_back(range[dim]);
+  }
+  return result;
+}
+
+SmallVector<int64_t> PermuteI64Array(ArrayRef<int64_t> range,
+                                     ArrayRef<int64_t> permutation) {
+  SmallVector<int64_t> result;
+  result.reserve(range.size());
+  for (int64_t dim : permutation) {
+    result.push_back(range[dim]);
+  }
+  return result;
 }
 
 // Push the transpose up through the extract tile, this will then be folded into
@@ -99,15 +118,6 @@ LogicalResult PushTransposeThroughExtractTile(TransOp op,
     permutation.push_back(permutation.size());
   }
 
-  auto permute = [&](auto range) {
-    SmallVector<std::decay_t<decltype(*range.begin())>> result;
-    result.reserve(range.size());
-    for (int32_t dim : permutation) {
-      result.push_back(range[dim]);
-    }
-    return result;
-  };
-
   auto permutation_map = mlir::AffineMapAttr::get(
       mlir::AffineMap::getPermutationMap(permutation, rewriter.getContext()));
   // TODO(willfroom): Return a permutation layout (b/455478641).
@@ -115,8 +125,10 @@ LogicalResult PushTransposeThroughExtractTile(TransOp op,
       rewriter, extract.getLoc(), extract.getSource(), permutation_map);
 
   rewriter.replaceOpWithNewOp<::xla::xtile::ExtractTileOp>(
-      op, op.getType(), pushed_transpose, permute(extract.getOffsets()),
-      permute(extract.getFullTileShape()), permute(extract.getStrides()));
+      op, op.getType(), pushed_transpose,
+      PermuteValues(extract.getOffsets(), permutation),
+      PermuteI64Array(extract.getFullTileShape(), permutation),
+      PermuteI64Array(extract.getStrides(), permutation));
 
   if (extract->use_empty()) {
     rewriter.eraseOp(extract);

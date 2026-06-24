@@ -1,0 +1,101 @@
+diff --git a/cpp/include/rmm/resource_ref.hpp b/cpp/include/rmm/resource_ref.hpp
+--- a/cpp/include/rmm/resource_ref.hpp
++++ b/cpp/include/rmm/resource_ref.hpp
+@@ -37,7 +37,7 @@ using device_resource_ref = cuda::mr::resource_ref<cuda::mr::device_accessible>;
+  * @brief Alias for a `cuda::mr::async_resource_ref` with the property
+  * `cuda::mr::device_accessible`.
+  */
+-using device_async_resource_ref = cuda::mr::async_resource_ref<cuda::mr::device_accessible>;
++using device_async_resource_ref = cuda::mr::resource_ref<cuda::mr::device_accessible>;
+ 
+ /**
+  * @brief Alias for a `cuda::mr::resource_ref` with the property
+@@ -49,7 +49,7 @@ using host_resource_ref = cuda::mr::resource_ref<cuda::mr::host_accessible>;
+  * @brief Alias for a `cuda::mr::async_resource_ref` with the property
+  * `cuda::mr::host_accessible`.
+  */
+-using host_async_resource_ref = cuda::mr::async_resource_ref<cuda::mr::host_accessible>;
++using host_async_resource_ref = cuda::mr::resource_ref<cuda::mr::host_accessible>;
+ 
+ /**
+  * @brief Alias for a `cuda::mr::resource_ref` with the properties
+@@ -63,7 +63,7 @@ using host_device_resource_ref =
+  * `cuda::mr::host_accessible` and `cuda::mr::device_accessible`.
+  */
+ using host_device_async_resource_ref =
+-  cuda::mr::async_resource_ref<cuda::mr::host_accessible, cuda::mr::device_accessible>;
++  cuda::mr::resource_ref<cuda::mr::host_accessible, cuda::mr::device_accessible>;
+ 
+ /**
+  * @brief Convert pointer to memory resource into `device_async_resource_ref`, checking for
+diff --git a/cpp/include/rmm/mr/device/device_memory_resource.hpp b/cpp/include/rmm/mr/device/device_memory_resource.hpp
+--- a/cpp/include/rmm/mr/device/device_memory_resource.hpp
++++ b/cpp/include/rmm/mr/device/device_memory_resource.hpp
+@@ -356,7 +356,7 @@ class device_memory_resource {
+     return this == &other;
+   }
+ };
+-static_assert(cuda::mr::async_resource_with<device_memory_resource, cuda::mr::device_accessible>);
++static_assert(cuda::mr::resource_with<device_memory_resource, cuda::mr::device_accessible>);
+ /** @} */  // end of group
+ }  // namespace mr
+ }  // namespace RMM_NAMESPACE
+diff --git a/cpp/include/rmm/mr/device/pool_memory_resource.hpp b/cpp/include/rmm/mr/device/pool_memory_resource.hpp
+--- a/cpp/include/rmm/mr/device/pool_memory_resource.hpp
++++ b/cpp/include/rmm/mr/device/pool_memory_resource.hpp
+@@ -178,7 +178,7 @@ class pool_memory_resource final : public device_memory_resource {
+    * of the available memory from the upstream resource.
+    */
+   template <typename Upstream2                                               = Upstream,
+-            cuda::std::enable_if_t<cuda::mr::async_resource<Upstream2>, int> = 0>
++            cuda::std::enable_if_t<cuda::mr::resource<Upstream2>, int>       = 0>
+   explicit pool_memory_resource(Upstream2& upstream_mr,
+                                 std::size_t initial_pool_size,
+                                 std::optional<std::size_t> maximum_pool_size = std::nullopt)
+diff --git a/cpp/include/rmm/mr/device/system_memory_resource.hpp b/cpp/include/rmm/mr/device/system_memory_resource.hpp
+--- a/cpp/include/rmm/mr/device/system_memory_resource.hpp
++++ b/cpp/include/rmm/mr/device/system_memory_resource.hpp
+@@ -164,8 +164,8 @@ class system_memory_resource final : public device_memory_resource {
+ };
+ 
+ // static property checks
+-static_assert(cuda::mr::async_resource_with<system_memory_resource, cuda::mr::device_accessible>);
+-static_assert(cuda::mr::async_resource_with<system_memory_resource, cuda::mr::host_accessible>);
++static_assert(cuda::mr::resource_with<system_memory_resource, cuda::mr::device_accessible>);
++static_assert(cuda::mr::resource_with<system_memory_resource, cuda::mr::host_accessible>);
+ /** @} */  // end of group
+ }  // namespace mr
+ }  // namespace RMM_NAMESPACE
+diff --git a/cpp/include/rmm/mr/host/pinned_memory_resource.hpp b/cpp/include/rmm/mr/host/pinned_memory_resource.hpp
+--- a/cpp/include/rmm/mr/host/pinned_memory_resource.hpp
++++ b/cpp/include/rmm/mr/host/pinned_memory_resource.hpp
+@@ -149,8 +149,8 @@ class pinned_memory_resource : public host_memory_resource {
+     rmm::detail::aligned_host_deallocate(
+       ptr, bytes, alignment, [](void* ptr) { RMM_ASSERT_CUDA_SUCCESS(cudaFreeHost(ptr)); });
+   }
+ };
+-static_assert(cuda::mr::async_resource_with<pinned_memory_resource,
+-                                            cuda::mr::host_accessible,
+-                                            cuda::mr::device_accessible>);
++static_assert(cuda::mr::resource_with<pinned_memory_resource,
++                                      cuda::mr::host_accessible,
++                                      cuda::mr::device_accessible>);
+ /** @} */  // end of group
+ }  // namespace mr
+ }  // namespace RMM_NAMESPACE
+diff --git a/cpp/include/rmm/mr/pinned_host_memory_resource.hpp b/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
+--- a/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
++++ b/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
+@@ -209,9 +209,9 @@ class pinned_host_memory_resource final : public device_memory_resource {
+   }
+ };
+ 
+-static_assert(cuda::mr::async_resource_with<pinned_host_memory_resource,
+-                                            cuda::mr::device_accessible,
+-                                            cuda::mr::host_accessible>);
++static_assert(cuda::mr::resource_with<pinned_host_memory_resource,
++                                      cuda::mr::device_accessible,
++                                      cuda::mr::host_accessible>);
+ 
+ /** @} */  // end of group
+ }  // namespace mr

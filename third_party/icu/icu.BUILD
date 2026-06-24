@@ -63,7 +63,7 @@ cc_library(
     }),
     tags = ["requires-rtti"],
     visibility = [
-        "//visibility:private",
+        "//visibility:public",
     ],
     deps = [
         ":headers",

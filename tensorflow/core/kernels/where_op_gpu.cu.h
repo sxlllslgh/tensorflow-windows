@@ -73,9 +73,15 @@ struct CubDeviceReduceCount {
     IsNonzero<T> is_nonzero;
     gpuprim::TransformInputIterator<bool, IsNonzero<T>, const T*>
         is_nonzero_iter(d_in, is_nonzero);
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+    return gpuprim::DeviceReduce::Sum(d_temp_storage, temp_storage_bytes,
+                                      is_nonzero_iter, d_out, num_items,
+                                      stream);
+#else
     return gpuprim::DeviceReduce::Sum(d_temp_storage, temp_storage_bytes,
                                       is_nonzero_iter, d_out, num_items, stream,
                                       debug_synchronous);
+#endif
   }
 };
 
@@ -85,9 +91,14 @@ struct CubDeviceReduceCount<bool, TIndex> {
                         const bool* d_in, TIndex* d_out, int num_items,
                         gpuStream_t stream = 0,
                         bool debug_synchronous = false) {
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+    return gpuprim::DeviceReduce::Sum(d_temp_storage, temp_storage_bytes, d_in,
+                                      d_out, num_items, stream);
+#else
     return gpuprim::DeviceReduce::Sum(d_temp_storage, temp_storage_bytes, d_in,
                                       d_out, num_items, stream,
                                       debug_synchronous);
+#endif
   }
 };
 
@@ -107,10 +118,17 @@ struct CubDeviceSelectFlaggedCounter<T, TIndex, OutputIterator,
     IsNonzero<T> is_nonzero;
     gpuprim::TransformInputIterator<bool, IsNonzero<T>, const T*>
         is_nonzero_iter(d_flags, is_nonzero);
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+    return gpuprim::DeviceSelect::Flagged(
+        d_temp_storage, temp_storage_bytes, select_counter /*d_in*/,
+        is_nonzero_iter /*d_flags*/, d_out, d_num_selected_out, num_items,
+        stream);
+#else
     return gpuprim::DeviceSelect::Flagged(
         d_temp_storage, temp_storage_bytes, select_counter /*d_in*/,
         is_nonzero_iter /*d_flags*/, d_out, d_num_selected_out, num_items,
         stream, debug_synchronous);
+#endif
   }
 };
 
@@ -123,9 +141,15 @@ struct CubDeviceSelectFlaggedCounter<T, TIndex, OutputIterator,
                         gpuStream_t stream = 0,
                         bool debug_synchronous = false) {
     gpuprim::CountingInputIterator<TIndex> select_counter(0);
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+    return gpuprim::DeviceSelect::Flagged(
+        d_temp_storage, temp_storage_bytes, select_counter /*d_in*/, d_flags,
+        d_out, d_num_selected_out, num_items, stream);
+#else
     return gpuprim::DeviceSelect::Flagged(
         d_temp_storage, temp_storage_bytes, select_counter /*d_in*/, d_flags,
         d_out, d_num_selected_out, num_items, stream, debug_synchronous);
+#endif
   }
 };
 
@@ -207,7 +231,11 @@ class WhereOutputIterator {
   typedef void pointer;
   typedef int64& reference;
 
-#if (THRUST_VERSION >= 100700)
+#if defined(THRUST_MAJOR_VERSION) && THRUST_MAJOR_VERSION >= 3
+  typedef thrust::detail::iterator_facade_category_t<
+      thrust::device_system_tag, thrust::random_access_traversal_tag>
+      iterator_category;  ///< The iterator category
+#elif (THRUST_VERSION >= 100700)
   // Use Thrust's iterator categories so we can use these iterators in Thrust
   // 1.7 (or newer) methods
   typedef typename thrust::detail::iterator_facade_category<

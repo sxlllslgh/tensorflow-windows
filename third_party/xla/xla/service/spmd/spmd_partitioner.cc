@@ -5214,94 +5214,91 @@ std::optional<CollectiveDeviceList> TryExpandingPartitionGroupList(
 
 SPMDCollectiveOpsCreator GetDefaultCollectiveOpsCreator(int64_t num_partitions,
                                                         int64_t num_replicas) {
-  SPMDCollectiveOpsCreator result = {
-      .create_partition_id =
-          [](SpmdBuilder* b) {
-            return b->AddInstruction(HloInstruction::CreatePartitionId());
-          },
-      .create_all_reduce =
-          [num_replicas, num_partitions](
-              SpmdBuilder* b, HloInstruction* operand,
-              HloComputation* reduction,
-              const CollectiveDeviceListBase& device_list, int64_t channel_id) {
-            if (std::optional<CollectiveDeviceList> expanded =
-                    TryExpandingPartitionGroupList(device_list, num_replicas,
-                                                   num_partitions)) {
-              HloComputation* reduction_clone =
-                  reduction->parent()->AddComputationAndUnifyNamesAndIds(
-                      reduction->Clone(), false);
-              return b->AddInstruction(HloInstruction::CreateAllReduce(
-                  operand->shape(), {operand}, reduction_clone, *expanded,
-                  /*constrain_layout=*/false, channel_id,
-                  /*use_global_device_ids=*/true));
-            }
-            return CreateAllReduceListsOfLists(num_replicas, num_partitions, b,
-                                               operand, reduction, device_list,
-                                               channel_id);
-          },
-      .create_collective_permute =
-          [num_partitions](
-              SpmdBuilder* b, HloInstruction* operand,
-              std::vector<std::pair<int64_t, int64_t>>& src_dst_pairs,
-              int64_t channel_id) {
-            /* optimize trivial collective permute */
-            if (src_dst_pairs.empty()) {
-              // If the src/dst pairs are empty, then the collective permute
-              // just initializes the output to zero.
-              return CreateZero(operand->shape(), b);
-            }
-            // A collective-permute is a copy if all pairs are "identity" and
-            // all partitions are listed.
-            bool is_copy =
-                src_dst_pairs.size() == num_partitions &&
-                absl::c_all_of(src_dst_pairs,
-                               [](const std::pair<int64_t, int64_t>& pair) {
-                                 return pair.first == pair.second;
-                               });
-            if (is_copy) {
-              return operand;
-            }
-            return b->AddInstruction(HloInstruction::CreateCollectivePermute(
-                operand->shape(), operand, src_dst_pairs, channel_id));
-          },
-      .create_all_to_all =
-          [num_replicas, num_partitions](
-              SpmdBuilder* b, absl::Span<HloInstruction* const> operands,
-              const CollectiveDeviceListBase& device_list, int64_t channel_id,
-              std::optional<int64_t> split_dimension) {
-            if (std::optional<CollectiveDeviceList> expanded =
-                    TryExpandingPartitionGroupList(device_list, num_replicas,
-                                                   num_partitions)) {
-              std::vector<Shape> shapes(operands.size(), operands[0]->shape());
-              Shape output_shape = (operands.size() == 1)
-                                       ? operands[0]->shape()
-                                       : ShapeUtil::MakeTupleShape(shapes);
-              return b->AddInstruction(HloInstruction::CreateAllToAll(
-                  output_shape, operands, *expanded,
-                  /*constrain_layout=*/false, channel_id, split_dimension));
-            }
-            return CreateAllToAllListsOfLists(num_replicas, num_partitions, b,
-                                              operands, device_list, channel_id,
-                                              split_dimension);
-          },
-      .create_all_gather =
-          [num_replicas, num_partitions](
-              SpmdBuilder* b, HloInstruction* operand, const Shape& ag_shape,
-              const CollectiveDeviceListBase& device_list, int64_t channel_id,
-              int64_t all_gather_dimension) {
-            if (std::optional<CollectiveDeviceList> expanded =
-                    TryExpandingPartitionGroupList(device_list, num_replicas,
-                                                   num_partitions)) {
-              return b->AddInstruction(HloInstruction::CreateAllGather(
-                  ag_shape, {operand}, all_gather_dimension, *expanded,
-                  /*constrain_layout=*/false, channel_id,
-                  /*use_global_device_ids=*/true));
-            }
-            return CreateAllGatherListsOfLists(
-                num_replicas, num_partitions, b, operand, ag_shape, device_list,
-                channel_id, all_gather_dimension);
-          },
+  SPMDCollectiveOpsCreator result;
+  result.create_partition_id = [](SpmdBuilder* b) {
+    return b->AddInstruction(HloInstruction::CreatePartitionId());
   };
+  result.create_all_reduce =
+      [num_replicas, num_partitions](
+          SpmdBuilder* b, HloInstruction* operand, HloComputation* reduction,
+          const CollectiveDeviceListBase& device_list, int64_t channel_id) {
+        if (std::optional<CollectiveDeviceList> expanded =
+                TryExpandingPartitionGroupList(device_list, num_replicas,
+                                               num_partitions)) {
+          HloComputation* reduction_clone =
+              reduction->parent()->AddComputationAndUnifyNamesAndIds(
+                  reduction->Clone(), false);
+          return b->AddInstruction(HloInstruction::CreateAllReduce(
+              operand->shape(), {operand}, reduction_clone, *expanded,
+              /*constrain_layout=*/false, channel_id,
+              /*use_global_device_ids=*/true));
+        }
+        return CreateAllReduceListsOfLists(num_replicas, num_partitions, b,
+                                           operand, reduction, device_list,
+                                           channel_id);
+      };
+  result.create_collective_permute =
+      [num_partitions](
+          SpmdBuilder* b, HloInstruction* operand,
+          std::vector<std::pair<int64_t, int64_t>>& src_dst_pairs,
+          int64_t channel_id) {
+        /* optimize trivial collective permute */
+        if (src_dst_pairs.empty()) {
+          // If the src/dst pairs are empty, then the collective permute
+          // just initializes the output to zero.
+          return CreateZero(operand->shape(), b);
+        }
+        // A collective-permute is a copy if all pairs are "identity" and
+        // all partitions are listed.
+        bool is_copy =
+            src_dst_pairs.size() == num_partitions &&
+            absl::c_all_of(src_dst_pairs,
+                           [](const std::pair<int64_t, int64_t>& pair) {
+                             return pair.first == pair.second;
+                           });
+        if (is_copy) {
+          return operand;
+        }
+        return b->AddInstruction(HloInstruction::CreateCollectivePermute(
+            operand->shape(), operand, src_dst_pairs, channel_id));
+      };
+  result.create_all_to_all =
+      [num_replicas, num_partitions](
+          SpmdBuilder* b, absl::Span<HloInstruction* const> operands,
+          const CollectiveDeviceListBase& device_list, int64_t channel_id,
+          std::optional<int64_t> split_dimension) {
+        if (std::optional<CollectiveDeviceList> expanded =
+                TryExpandingPartitionGroupList(device_list, num_replicas,
+                                               num_partitions)) {
+          std::vector<Shape> shapes(operands.size(), operands[0]->shape());
+          Shape output_shape = (operands.size() == 1)
+                                   ? operands[0]->shape()
+                                   : ShapeUtil::MakeTupleShape(shapes);
+          return b->AddInstruction(HloInstruction::CreateAllToAll(
+              output_shape, operands, *expanded,
+              /*constrain_layout=*/false, channel_id, split_dimension));
+        }
+        return CreateAllToAllListsOfLists(num_replicas, num_partitions, b,
+                                          operands, device_list, channel_id,
+                                          split_dimension);
+      };
+  result.create_all_gather =
+      [num_replicas, num_partitions](
+          SpmdBuilder* b, HloInstruction* operand, const Shape& ag_shape,
+          const CollectiveDeviceListBase& device_list, int64_t channel_id,
+          int64_t all_gather_dimension) {
+        if (std::optional<CollectiveDeviceList> expanded =
+                TryExpandingPartitionGroupList(device_list, num_replicas,
+                                               num_partitions)) {
+          return b->AddInstruction(HloInstruction::CreateAllGather(
+              ag_shape, {operand}, all_gather_dimension, *expanded,
+              /*constrain_layout=*/false, channel_id,
+              /*use_global_device_ids=*/true));
+        }
+        return CreateAllGatherListsOfLists(
+            num_replicas, num_partitions, b, operand, ag_shape, device_list,
+            channel_id, all_gather_dimension);
+      };
   return result;
 }
 

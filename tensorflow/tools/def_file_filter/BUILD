@@ -8,6 +8,12 @@
 
 package(default_visibility = ["//visibility:public"])
 
+py_binary(
+    name = "tf_cc_public_def_filter",
+    srcs = ["tf_cc_public_def_filter.py"],
+    srcs_version = "PY3",
+)
+
 filegroup(
     name = "symbols_pybind",
     srcs = ["symbols_pybind.txt"],

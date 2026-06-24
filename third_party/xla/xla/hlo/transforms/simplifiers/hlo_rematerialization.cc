@@ -2677,12 +2677,10 @@ HloRematerialization::PeakPrioritySubPass(
 
   // Update peak memory used by computation.
   computation_peak_memory_.at(computation) = peak_memory_during_remat;
-  RematSubpassResult remat_subpass_result{
-      // NOLINTNEXTLINE (-Wpre-c++20-compat-pedantic)
-      .status = RematSubpassStatus::kUnchanged,
-      .peak_memory_during_remat = peak_memory_during_remat,
-      .peak_memory_instruction = peak_memory_instruction,
-  };
+  RematSubpassResult remat_subpass_result;
+  remat_subpass_result.status = RematSubpassStatus::kUnchanged;
+  remat_subpass_result.peak_memory_during_remat = peak_memory_during_remat;
+  remat_subpass_result.peak_memory_instruction = peak_memory_instruction;
   if (module_changed_in_this_subpass && over_memory_limit) {
     remat_subpass_result.status =
         RematSubpassStatus::kChangedButOverMemoryLimit;

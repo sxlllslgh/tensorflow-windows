@@ -30,14 +30,48 @@ limitations under the license, the license you must see.
 #include "cub/iterator/counting_input_iterator.cuh"
 #include "cub/iterator/transform_input_iterator.cuh"
 #include "cub/thread/thread_operators.cuh"
+#include "cub/version.cuh"
 #include "cub/warp/warp_reduce.cuh"
 #include "third_party/gpus/cuda/include/cusparse.h"
 
 namespace gpuprim = ::cub;
 
-// Required for sorting Eigen::half and bfloat16.
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+_CCCL_BEGIN_NAMESPACE_CUDA
+template <>
+inline constexpr bool is_floating_point_v<Eigen::half> = true;
+template <>
+inline constexpr bool is_floating_point_v<tensorflow::bfloat16> = true;
+_CCCL_END_NAMESPACE_CUDA
+
+_CCCL_BEGIN_NAMESPACE_CUDA_STD
+template <>
+class numeric_limits<Eigen::half>
+    : public ::Eigen::half_impl::numeric_limits_half_impl<> {};
+template <>
+class numeric_limits<tensorflow::bfloat16>
+    : public ::Eigen::bfloat16_impl::numeric_limits_bfloat16_impl<> {};
+_CCCL_END_NAMESPACE_CUDA_STD
+#endif  // defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+
 namespace cub {
 
+// Required for sorting Eigen::half and bfloat16.
+#if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+using Max = ::cuda::maximum<>;
+using Min = ::cuda::minimum<>;
+using Sum = ::cuda::std::plus<>;
+
+template <>
+struct NumericTraits<Eigen::half>
+    : BaseTraits</*_CATEGORY=*/FLOATING_POINT, /*_PRIMITIVE=*/true,
+                 /*_UnsignedBits=*/unsigned short, /*T=*/Eigen::half> {};
+template <>
+struct NumericTraits<tensorflow::bfloat16>
+    : BaseTraits</*_CATEGORY=*/FLOATING_POINT, /*_PRIMITIVE=*/true,
+                 /*_UnsignedBits=*/unsigned short,
+                 /*T=*/tensorflow::bfloat16> {};
+#else
 __device__ __forceinline__ void ThreadStoreVolatilePtr(
     Eigen::half* ptr, Eigen::half val, Int2Type<true> /*is_primitive*/) {
   *reinterpret_cast<volatile uint16_t *>(ptr) =
@@ -73,6 +107,7 @@ struct NumericTraits<tensorflow::bfloat16>
     : BaseTraits</*_CATEGORY=*/FLOATING_POINT, /*_PRIMITIVE=*/true,
                  /*_NULL_TYPE=*/false, /*_UnsignedBits=*/uint16_t,
                  /*T=*/tensorflow::bfloat16> {};
+#endif  // defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
 }  // namespace cub
 #elif TENSORFLOW_USE_ROCM
 #include "rocm/include/hipcub/hipcub.hpp"

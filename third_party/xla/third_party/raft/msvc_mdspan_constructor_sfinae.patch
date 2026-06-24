@@ -1,0 +1,33 @@
+diff --git a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/mdspan.hpp b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/mdspan.hpp
+--- a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/mdspan.hpp
++++ b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/mdspan.hpp
+@@ -130,5 +130,22 @@ class mdspan
+   MDSPAN_INLINE_FUNCTION_DEFAULTED constexpr mdspan(const mdspan&) = default;
+   MDSPAN_INLINE_FUNCTION_DEFAULTED constexpr mdspan(mdspan&&) = default;
+ 
++#if defined(_WIN32)
++  template <class... SizeTypes>
++  MDSPAN_INLINE_FUNCTION
++  explicit constexpr mdspan(
++    std::enable_if_t<
++      std::conjunction<std::is_convertible<SizeTypes, index_type>...>::value &&
++      std::conjunction<std::is_nothrow_constructible<index_type, SizeTypes>...>::value &&
++      ((sizeof...(SizeTypes) == rank()) || (sizeof...(SizeTypes) == rank_dynamic())) &&
++      _MDSPAN_TRAIT(is_constructible, mapping_type, extents_type) &&
++      _MDSPAN_TRAIT(is_default_constructible, accessor_type),
++      data_handle_type> p,
++    SizeTypes... dynamic_extents)
++    : __members(std::move(p), __map_acc_pair_t(mapping_type(extents_type(static_cast<index_type>(std::move(dynamic_extents))...)), accessor_type()))
++  { }
++#else
++
+   MDSPAN_TEMPLATE_REQUIRES(
+     class... SizeTypes,
+@@ -144,6 +161,7 @@ class mdspan
+     // TODO @proposal-bug shouldn't I be allowed to do `move(p)` here?
+     : __members(std::move(p), __map_acc_pair_t(mapping_type(extents_type(static_cast<index_type>(std::move(dynamic_extents))...)), accessor_type()))
+   { }
++#endif
+ 
+   MDSPAN_TEMPLATE_REQUIRES(
+     class SizeType, size_t N,

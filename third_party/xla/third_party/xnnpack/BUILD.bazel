@@ -1,0 +1,5 @@
+exports_files([
+    "layering_check_fix.patch",
+    "msvc_disable_ynnpack_avx512.patch",
+    "msvc_stencil_copy_cxx17.patch",
+])

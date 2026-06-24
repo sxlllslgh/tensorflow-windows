@@ -5,15 +5,15 @@ load("//third_party:repo.bzl", "tf_http_archive")
 def repo(name):
     """Imports LLVM."""
     LLVM_COMMIT = "909041e4802c4b9a2223ca04099f35bf1dbbd460"
-    LLVM_SHA256 = "3f986184ee126677dbd77edb16d6b82c057ec869fefd7a9871979941e52e837a"
+    LLVM_SHA256 = "984ca58aa20bf1be9de3a45603231429d62cc9177869f9862bc610c52e17caea"
 
     tf_http_archive(
         name = name,
         sha256 = LLVM_SHA256,
-        strip_prefix = "llvm-project-{commit}".format(commit = LLVM_COMMIT),
+        type = "tar",
         urls = [
-            "https://storage.googleapis.com/mirror.tensorflow.org/github.com/llvm/llvm-project/archive/{commit}.tar.gz".format(commit = LLVM_COMMIT),
-            "https://github.com/llvm/llvm-project/archive/{commit}.tar.gz".format(commit = LLVM_COMMIT),
+            "https://storage.googleapis.com/mirror.tensorflow.org/github.com/llvm/llvm-project/archive/{commit}.tar".format(commit = LLVM_COMMIT),
+            "file:///C:/Users/LR/Desktop/tmp/llvm-project-909041e-full.tar",
         ],
         build_file = "//third_party/llvm:llvm.BUILD",
         patch_file = [
@@ -23,6 +23,9 @@ def repo(name):
             "//third_party/llvm:toolchains.patch",
             "//third_party/llvm:zstd.patch",
             "//third_party/llvm:lit_test.patch",
+            "//third_party/llvm:msvc_trailingobjects_friend.patch",
+            "//third_party/llvm:msvc_elf_read_shdr_zero_cast.patch",
+            "//third_party/llvm:msvc_mlir_walk_detail_qualification.patch",
         ],
         link_files = {"//third_party/llvm:run_lit.sh": "mlir/run_lit.sh"},
     )

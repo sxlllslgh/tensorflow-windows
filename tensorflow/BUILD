@@ -13,6 +13,7 @@ load("//tensorflow:strict.default.bzl", "py_strict_library")
 load("@bazel_skylib//lib:selects.bzl", "selects")
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "bool_setting")
 load("@local_config_cuda//cuda:build_defs.bzl", "if_cuda")
+load("//tensorflow:install_headers.bzl", "tf_install_headers")
 load(
     "//tensorflow:tensorflow.bzl",
     "VERSION",
@@ -1275,18 +1276,41 @@ pywrap_aware_tf_cc_shared_object(
     }),
     # copybara:comment_end
     deps = [
+        "//tensorflow/c/experimental/filesystem:filesystem_interface",
+        "//tensorflow/c/experimental/stream_executor:stream_executor",
         "//tensorflow/c:c_api",
         "//tensorflow/c:c_api_experimental",
+        "//tensorflow/c:env",
         "//tensorflow/c:exported_symbols.lds",
+        "//tensorflow/c:kernels",
+        "//tensorflow/c:ops",
         "//tensorflow/c:version_script.lds",
         "//tensorflow/c/eager:c_api",
         "//tensorflow/c/eager:c_api_experimental",
+        "//tensorflow/cc/saved_model:fingerprinting_impl",
+        "//tensorflow/cc/saved_model:loader_lite_impl",
+        "//tensorflow/cc/saved_model:metrics_impl",
+        "//tensorflow/compiler/tf2tensorrt:op_converter_registry_impl",
+        "//tensorflow/core/common_runtime:core_cpu_impl",
+        "//tensorflow/core/common_runtime/gpu:gpu_runtime_impl",
+        "//tensorflow/core/common_runtime/pluggable_device:pluggable_device_runtime_impl",
         "//tensorflow/core:distributed_tensorflow_dependencies",
+        "//tensorflow/core:framework_internal_impl",
+        "//tensorflow/core/framework:tensor",
+        "//tensorflow/core/grappler/optimizers:custom_graph_optimizer_registry_impl",
+        "//tensorflow/core:lib_internal_impl",
+        "//tensorflow/core/profiler:profiler_impl",
         "//tensorflow/core:tensorflow",
+        "//tensorflow/core/data:captured_function",
+        "//tensorflow/core/util:determinism",
+        "//tensorflow/lite/kernels/shim:tf_kernel_shim",
+        "@xla//xla/stream_executor:stream_executor_impl",
+        "@xla//xla/tsl/framework:bfc_allocator",
+        "@xla//xla/tsl/framework:metrics",
     ] + select({
         "//tensorflow:windows": ["//tensorflow/c:kernels_experimental"],
         "//conditions:default": [],
-    }),
+    }) + tf_additional_binary_deps(),
 )
 
 tf_cc_shared_library(
@@ -1298,6 +1322,7 @@ tf_cc_shared_library(
     ],
     dynamic_deps = select({
         "//tensorflow:macos": ["//tensorflow:libtensorflow_framework.%s.dylib" % VERSION],
+        "//tensorflow:windows": [],
         "//conditions:default": ["//tensorflow:libtensorflow_framework.so.%s" % VERSION],
     }),
     exports_filter = [
@@ -1346,7 +1371,10 @@ tf_cc_shared_library(
         "//tensorflow/c:tensor_interface",
         "//tensorflow/c:tf_status_helper",
         "//tensorflow/c:tf_tensor_internal",
+        "//tensorflow/cc/saved_model:fingerprinting_impl",
         "//tensorflow/cc/saved_model:loader",
+        "//tensorflow/cc/saved_model:loader_lite_impl",
+        "//tensorflow/cc/saved_model:metrics_impl",
         "//tensorflow/compiler/mlir/lite/metrics:error_collector",
         "//tensorflow/compiler/mlir/lite/python:flatbuffer_to_mlir",
         "//tensorflow/compiler/mlir/lite/python:graphdef_to_tfl_flatbuffer",
@@ -1366,10 +1394,16 @@ tf_cc_shared_library(
         "//tensorflow/compiler/mlir/tensorflow:mlir_import_options",
         "//tensorflow/compiler/mlir/tensorflow:mlir_roundtrip_flags",
         "//tensorflow/compiler/mlir/tensorflow:translate_lib",
+        "//tensorflow/compiler/tf2tensorrt:op_converter_registry_impl",
         "@xla//xla/service:computation_placer",
         "//tensorflow/core",
+        "//tensorflow/core:framework_internal_impl",
+        "//tensorflow/core:lib_internal_impl",
         "//tensorflow/core/common_runtime/eager:context",
         "//tensorflow/core/common_runtime/eager:tensor_handle",
+        "//tensorflow/core/common_runtime:core_cpu_impl",
+        "//tensorflow/core/common_runtime/gpu:gpu_runtime_impl",
+        "//tensorflow/core/common_runtime/pluggable_device:pluggable_device_runtime_impl",
         "//tensorflow/core/config:flag_defs",
         "//tensorflow/core/config:flags",
         "//tensorflow/core/data/service:dispatcher_client",
@@ -1379,12 +1413,14 @@ tf_cc_shared_library(
         "//tensorflow/core/debug",
         "//tensorflow/core/distributed_runtime:server_lib",
         "//tensorflow/core/framework:full_type_util",
+        "//tensorflow/core/framework:tensor",
         "//tensorflow/core/function/runtime_client:runtime_client_cc",
         "//tensorflow/core/grappler/clusters:cluster",
         "//tensorflow/core/grappler/clusters:single_machine",
         "//tensorflow/core/grappler/clusters:virtual_cluster",
         "//tensorflow/core/grappler/costs:graph_memory",
         "//tensorflow/core/grappler/graph_analyzer:graph_analyzer_tool",
+        "//tensorflow/core/grappler/optimizers:custom_graph_optimizer_registry_impl",
         "//tensorflow/core/grappler/optimizers:meta_optimizer",
         "//tensorflow/core/grappler:grappler_item",
         "//tensorflow/core/grappler:grappler_item_builder",
@@ -1399,8 +1435,11 @@ tf_cc_shared_library(
         "//tensorflow/core/platform:types",
         "//tensorflow/core/profiler/internal:print_model_analysis",
         "//tensorflow/core/profiler/lib:traceme",
+        "//tensorflow/core/profiler:profiler_impl",
         "//tensorflow/core/profiler/rpc/client:profiler_client_impl",
         "//tensorflow/core/profiler/rpc:profiler_server_impl",
+        "//tensorflow/core/data:captured_function",
+        "//tensorflow/core/util:determinism",
         "//tensorflow/core/util:managed_stack_trace",
         "//tensorflow/core:all_kernels",
         "//tensorflow/core:core_cpu",
@@ -1421,6 +1460,7 @@ tf_cc_shared_library(
         "//tensorflow/lite/kernels/internal:compatibility",
         "//tensorflow/lite/kernels:builtin_ops",
         "//tensorflow/lite/kernels:reference_ops",
+        "//tensorflow/lite/kernels/shim:tf_kernel_shim",
         "//tensorflow/compiler/mlir/lite/schema:schema_fbs",
         "//tensorflow/lite/toco/logging:conversion_log_util",
         "//tensorflow/lite/toco/logging:toco_conversion_log_proto_cc",
@@ -1442,6 +1482,9 @@ tf_cc_shared_library(
         "//tensorflow/lite:util",
         "//tensorflow/python/grappler:cost_analyzer_lib",
         "//tensorflow/tools/graph_transforms:transform_graph_lib",
+        "@xla//xla/stream_executor:stream_executor_impl",
+        "@xla//xla/tsl/framework:bfc_allocator",
+        "@xla//xla/tsl/framework:metrics",
     ] + select({
         "//tensorflow/compiler/mlir/python:disable_mlir_config": [],
         "//conditions:default": [
@@ -1457,11 +1500,11 @@ tf_cc_shared_library(
     ]) + if_oss([
         "//tensorflow/core/distributed_runtime/rpc:grpc_server_lib",
         "//tensorflow/core/distributed_runtime/rpc:grpc_session",
-    ]),
+    ]) + tf_additional_binary_deps(),
     soversion = VERSION,
     static_deps = PACKAGE_STATIC_DEPS,
     visibility = ["//visibility:public"],
-    win_def_file = ":tensorflow_filtered_def_file",
+    win_def_file = ":tensorflow_cc_windows.def",
 )
 
 # To avoid duplication, check that the C++ or python library does not depend on
@@ -1582,7 +1625,7 @@ exports_files(
     ],
 )
 
-genrule(
+tf_install_headers(
     name = "install_headers",
     srcs = [
         "//tensorflow/c:headers",
@@ -1590,34 +1633,7 @@ genrule(
         "//tensorflow/cc:headers",
         "//tensorflow/core:headers",
     ],
-    outs = ["include"],
-    cmd = """
-    mkdir $@
-    for f in $(SRCS); do
-      d="$${f%/*}"
-      d="$${d#bazel-out/*/genfiles/}"
-      d="$${d#bazel-out/*/bin/}"
-
-      if [[ $${d} == *local_config_* ]]; then
-        continue
-      fi
-
-      if [[ $${d} == external* ]]; then
-        extname="$${d#*external/}"
-        extname="$${extname%%/*}"
-        if [[ $${TF_SYSTEM_LIBS:-} == *$${extname}* ]]; then
-          continue
-        fi
-
-        d="$${d#*external/farmhash_archive/src}"
-        d="$${d#*external/$${extname}/}"
-        d="$${d#_virtual_includes/*/}"
-      fi
-
-      mkdir -p "$@/$${d}"
-      cp "$${f}" "$@/$${d}/"
-    done
-    """,
+    out = "include",
     tags = ["manual"],
     visibility = ["//visibility:public"],
 )

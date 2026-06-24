@@ -1,0 +1,58 @@
+diff --git a/absl/hash/hash.h b/absl/hash/hash.h
+--- a/absl/hash/hash.h
++++ b/absl/hash/hash.h
+@@ -346,7 +346,7 @@ class HashState : public hash_internal::HashStateBase<HashState> {
+   //
+   // Combines an arbitrary number of values into a hash state, returning the
+   // updated state.
+-  using HashState::HashStateBase::combine;
++  using hash_internal::HashStateBase<HashState>::combine;
+ 
+   // HashState::combine_contiguous()
+   //
+@@ -363,12 +363,12 @@ class HashState : public hash_internal::HashStateBase<HashState> {
+     hash_state.combine_weakly_mixed_integer_(hash_state.state_, value);
+     return hash_state;
+   }
+-  using HashState::HashStateBase::combine_contiguous;
++  using hash_internal::HashStateBase<HashState>::combine_contiguous;
+ 
+  private:
+   HashState() = default;
+ 
+-  friend class HashState::HashStateBase;
++  friend class hash_internal::HashStateBase<HashState>;
+   friend struct hash_internal::CombineRaw;
+ 
+   template <typename T>
+diff --git a/absl/hash/internal/hash.h b/absl/hash/internal/hash.h
+--- a/absl/hash/internal/hash.h
++++ b/absl/hash/internal/hash.h
+@@ -1144,7 +1144,7 @@ class HashSelect {
+   struct State : HashStateBase<State> {
+     static State combine_contiguous(State hash_state, const unsigned char*,
+                                     size_t);
+-    using State::HashStateBase::combine_contiguous;
++    using HashStateBase<State>::combine_contiguous;
+     static State combine_raw(State state, uint64_t value);
+     static State combine_weakly_mixed_integer(State hash_state,
+                                               WeaklyMixedInteger value);
+@@ -1240,8 +1240,8 @@ class ABSL_DLL MixingHashState : public HashStateBase<MixingHashState> {
+     return MixingHashState(
+         CombineContiguousImpl(hash_state.state_, first, size,
+                               std::integral_constant<int, sizeof(size_t)>{}));
+   }
+-  using MixingHashState::HashStateBase::combine_contiguous;
++  using HashStateBase<MixingHashState>::combine_contiguous;
+ 
+   template <typename T>
+   static size_t hash(const T& value) {
+@@ -1265,7 +1265,7 @@ class ABSL_DLL MixingHashState : public HashStateBase<MixingHashState> {
+   }
+ 
+  private:
+-  friend class MixingHashState::HashStateBase;
++  friend class HashStateBase<MixingHashState>;
+   template <typename H>
+   friend H absl::hash_internal::hash_weakly_mixed_integer(H,
+                                                           WeaklyMixedInteger);

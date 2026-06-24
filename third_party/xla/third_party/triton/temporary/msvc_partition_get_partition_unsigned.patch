@@ -1,0 +1,12 @@
+diff --git a/lib/Dialect/TritonGPU/Transforms/WarpSpecialization/PartitionLoops.cpp b/lib/Dialect/TritonGPU/Transforms/WarpSpecialization/PartitionLoops.cpp
+--- a/lib/Dialect/TritonGPU/Transforms/WarpSpecialization/PartitionLoops.cpp
++++ b/lib/Dialect/TritonGPU/Transforms/WarpSpecialization/PartitionLoops.cpp
+@@ -395,7 +395,7 @@ static LogicalResult rewriteLoop(scf::ForOp loop, PartitionSet &partitions) {
+     return success();
+ 
+   auto numPartitions = partitions.getNumPartitions();
+-  auto defaultPartition = partitions.getPartition((int)0);
++  auto defaultPartition = partitions.getPartition(0u);
+   auto loopVarCategories = classifyLoopVars(loop, defaultPartition, partitions);
+   auto [loopVarIndices, newResultIndices] =
+       getLoopVarIndicesToKeep(loop, defaultPartition, loopVarCategories);

@@ -1375,7 +1375,7 @@ __global__ void __launch_bounds__(512, 2)
   }
 
   T val = WarpReduce(temp_storage).Sum(partial_sum);
-  if (gpuprim::LaneId() == 0) {
+  if (GpuLaneId() == 0) {
     T* addr = filter_backprop + filter_backprop_offset;
     GpuAtomicAdd(addr, val);
   }

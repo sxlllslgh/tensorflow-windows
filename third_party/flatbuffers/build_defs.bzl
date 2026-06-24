@@ -389,19 +389,48 @@ def flatbuffer_py_strip_prefix_srcs(name, srcs = [], strip_prefix = ""):
 def _concat_flatbuffer_py_srcs_impl(ctx):
     # Merge all generated python files. The files are concatenated and import
     # statements are removed. Finally we import the flatbuffer runtime library.
-    # IMPORTANT: Our Windows shell does not support "find ... -exec" properly.
+    # IMPORTANT: Keep this independent of Unix shell tools. On native Windows,
+    # ctx.actions.run_shell may execute under cmd.exe, where find/cat/sed do not
+    # behave like their MSYS counterparts.
     # If you're changing the commandline below, please build wheels and run smoke
     # tests on all the three operating systems.
-    command = "echo 'import flatbuffers\n' > %s; "
-    command += "for f in $(find %s -name '*.py' | sort); do cat $f | sed '/import flatbuffers/d' >> %s; done "
+    helper = ctx.actions.declare_file(ctx.label.name + "_concat_flatbuffer_py_srcs.py")
+    ctx.actions.write(
+        output = helper,
+        content = "\n".join([
+            "import pathlib",
+            "import sys",
+            "",
+            "out = pathlib.Path(sys.argv[1])",
+            "py_files = []",
+            "for root_arg in sys.argv[2:]:",
+            "    root = pathlib.Path(root_arg)",
+            "    if root.is_dir():",
+            "        py_files.extend(root.rglob('*.py'))",
+            "    elif root.suffix == '.py':",
+            "        py_files.append(root)",
+            "",
+            "with out.open('w', encoding='utf-8', newline='\\n') as dst:",
+            "    dst.write('import flatbuffers\\n\\n')",
+            "    for path in sorted(py_files, key=lambda p: p.as_posix()):",
+            "        with path.open('r', encoding='utf-8') as src:",
+            "            for line in src:",
+            "                if line.strip() == 'import flatbuffers':",
+            "                    continue",
+            "                dst.write(line)",
+            "",
+        ]),
+    )
+    inputs = ctx.attr.deps[0].files.to_list()
+    command = "\"C:/Python314/python.exe\" \"%s\" \"%s\" %s" % (
+        helper.path,
+        ctx.outputs.out.path,
+        " ".join(["\"%s\"" % f.path for f in inputs]),
+    )
     ctx.actions.run_shell(
-        inputs = ctx.attr.deps[0].files,
+        inputs = depset([helper], transitive = [ctx.attr.deps[0].files]),
         outputs = [ctx.outputs.out],
-        command = command % (
-            ctx.outputs.out.path,
-            ctx.attr.deps[0].files.to_list()[0].path,
-            ctx.outputs.out.path,
-        ),
+        command = command,
         use_default_shell_env = True,
     )
 

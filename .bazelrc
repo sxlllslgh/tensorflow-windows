@@ -285,6 +285,12 @@ common:mkl_threadpool --define=tensorflow_mkldnn_contraction_kernel=0
 common:mkl_threadpool --define=build_with_mkl_opensource=true
 common:mkl_threadpool -c opt
 
+# Native Windows CUDA builds can opt into oneDNN/MKL. The threadpool variant is
+# the safer default on Windows; the OpenMP variant reuses the existing oneDNN
+# OpenMP settings, including MSVC's /openmp:llvm where applicable.
+common:windows_cuda_mkl_threadpool --config=cuda --config=nonccl --config=mkl_threadpool --@local_config_cuda//cuda:override_include_cuda_libs=true
+common:windows_cuda_mkl --config=cuda --config=nonccl --config=mkl --@local_config_cuda//cuda:override_include_cuda_libs=true
+
 # Config setting to build oneDNN with Compute Library for the Arm Architecture (ACL).
 # with Eigen threadpool support
 common:mkl_aarch64_threadpool --define=build_with_mkl_aarch64=true
@@ -946,6 +952,24 @@ common:windows_x86_cpu_2022_pycpp_test_filters --build_tag_filters=-no_windows,-
 test:windows_x86_cpu_2022_pycpp_test_filters --test_lang_filters=cc,py --test_size_filters=small,medium --test_timeout="300,450,1200,3600"
 test:windows_x86_cpu_2022_pycpp_test_opts --config=windows_x86_cpu_2022_pycpp_test_build_opts --build_tests_only
 test:windows_x86_cpu_2022_pycpp_test --config=windows_x86_cpu_2022_pycpp_test_opts --config=windows_x86_cpu_2022_pycpp_test_filters -- //tensorflow/... //tensorflow/tools/pip_package:import_api_packages_test_cpu -//tensorflow/java/... -//tensorflow/lite/... -//tensorflow/compiler/...
+
+# WINDOWS X86-64 NATIVE CUDA PYCPP
+# Adapts the Linux CUDA pycpp suite to native Windows builds. Windows keeps the
+# existing no_windows/windows_excluded filters and disables NCCL; NUMA remains
+# the platform noop implementation on Windows (see @tsl//tsl/platform:numa_test).
+common:windows_x86_cuda_2022_test_build_opts --config=cuda --config=nonccl --copt=/d2ReducedOptimizeHugeFunctions --host_copt=/d2ReducedOptimizeHugeFunctions --dynamic_mode=off --@local_config_cuda//cuda:override_include_cuda_libs=true
+test:windows_x86_cuda_2022_pycpp_test_filters --test_tag_filters=-no_windows,-windows_excluded,-no_oss,-tf_tosa,-oss_excluded,-tpu,-benchmark-test,-v1only,gpu,requires-gpu,-no_gpu,-no_gpu_presubmit,-no_cuda11
+common:windows_x86_cuda_2022_pycpp_test_filters --build_tag_filters=-no_windows,-windows_excluded,-no_oss,-tf_tosa,-oss_excluded,-tpu,-benchmark-test,-v1only,gpu,requires-gpu,-no_gpu,-no_gpu_presubmit,-no_cuda11
+test:windows_x86_cuda_2022_pycpp_test_filters --test_lang_filters=cc,py --test_size_filters=small,medium --test_timeout="300,450,1200,3600"
+test:windows_x86_cuda_2022_pycpp_test_opts --config=windows_x86_cuda_2022_test_build_opts --build_tests_only
+test:windows_x86_cuda_2022_pycpp_test --config=windows_x86_cuda_2022_pycpp_test_opts --config=windows_x86_cuda_2022_pycpp_test_filters -- //tensorflow/... //tensorflow/tools/pip_package:import_api_packages_test_gpu -//tensorflow/java/... -//tensorflow/lite/... -//tensorflow/compiler/... -//tensorflow/core/tpu/... -//tensorflow/tools/toolchains/...
+test:windows_x86_cuda_2022_numa_noop_test --config=windows_x86_cuda_2022_pycpp_test_opts -- @tsl//tsl/platform:numa_test
+
+# WINDOWS X86-64 NATIVE CUDA WHEEL
+test:windows_x86_cuda_2022_wheel_test_filters --test_tag_filters=-no_windows,-windows_excluded,-no_oss,-oss_excluded,-tpu,-benchmark-test,-v1only,gpu,requires-gpu,-no_gpu,-no_gpu_presubmit,-no_cuda11
+test:windows_x86_cuda_2022_wheel_test_filters --build_tag_filters=-no_windows,-windows_excluded,-no_oss,-oss_excluded,-tpu,-benchmark-test,-v1only,gpu,requires-gpu,-no_gpu_presubmit,-no_cuda11
+test:windows_x86_cuda_2022_wheel_test_filters --test_lang_filters=cc,py --test_size_filters=small,medium --test_timeout="300,450,1200,3600"
+test:windows_x86_cuda_2022_wheel_test --build_tests_only --@xla//third_party/py:wheel_dependency=true --config=windows_x86_cuda_2022_test_build_opts --config=windows_x86_cuda_2022_wheel_test_filters -- //tensorflow/... //tensorflow/tools/pip_package:prebuilt_wheel_import_api_packages_test_gpu -//tensorflow/java/... -//tensorflow/lite/... -//tensorflow/compiler/... -//tensorflow/core/tpu/... -//tensorflow/tools/toolchains/...
 
 # END TF TEST SUITE OPTIONS
 

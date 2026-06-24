@@ -1,0 +1,16 @@
+diff --git a/riegeli/base/binary_search.h b/riegeli/base/binary_search.h
+--- a/riegeli/base/binary_search.h
++++ b/riegeli/base/binary_search.h
+@@ -130,6 +130,12 @@ template <typename T, typename Pos>
+ struct IsOrderingOrSearchGuide
+     : std::disjunction<IsOrdering<T>, IsSearchGuide<T, Pos>> {};
+ 
++template <typename T, typename Pos>
++struct IsOrderingOrSearchGuide<std::optional<T>, Pos> : std::false_type {};
++
++template <typename T, typename Pos>
++struct IsOrderingOrSearchGuide<absl::StatusOr<T>, Pos> : std::false_type {};
++
+ template <typename T, typename Pos>
+ struct IsOptionalOrderingOrSearchGuide : std::false_type {};
+ 

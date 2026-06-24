@@ -1,0 +1,44 @@
+diff --git a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/layout_padded.hpp b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/layout_padded.hpp
+--- a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/layout_padded.hpp
++++ b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/layout_padded.hpp
+@@ -314,6 +314,36 @@ namespace details {
+   // Rank-0 and rank-1 mdspan don't need extra padding from their layout.
+   // They rely on an "aligned_accessor" and on the data_handle's alignment.
+ 
++#if defined(_WIN32)
++  template <class IndexType, std::size_t PaddingExtent, std::size_t... InputExtents>
++  MDSPAN_INLINE_FUNCTION constexpr auto
++  pad_extents_left(const stdex::extents<IndexType, InputExtents...>& input,
++                   const stdex::extents<IndexType, PaddingExtent> padding)
++  {
++    if constexpr (sizeof...(InputExtents) <= std::size_t(1)) {
++      return input;
++    } else {
++      constexpr std::size_t rank = sizeof...(InputExtents);
++      return details::pad_extents_left_helper
++        (input, padding, details::iota_index_sequence_t<1, rank>{});
++    }
++  }
++
++  template <class IndexType, std::size_t PaddingExtent, std::size_t... InputExtents>
++  MDSPAN_INLINE_FUNCTION constexpr auto
++  pad_extents_right(const stdex::extents<IndexType, InputExtents...>& input,
++                    const stdex::extents<IndexType, PaddingExtent> padding)
++  {
++    if constexpr (sizeof...(InputExtents) <= std::size_t(1)) {
++      return input;
++    } else {
++      constexpr std::size_t rank = sizeof...(InputExtents);
++      return details::pad_extents_right_helper
++        (input, padding, details::iota_index_sequence_t<0, rank - 1>{});
++    }
++  }
++#else
++
+   MDSPAN_TEMPLATE_REQUIRES(
+     class IndexType,
+     std::size_t PaddingExtent,
+@@ -374,2 +404,3 @@ namespace details {
+ 
++#endif
+   MDSPAN_TEMPLATE_REQUIRES(

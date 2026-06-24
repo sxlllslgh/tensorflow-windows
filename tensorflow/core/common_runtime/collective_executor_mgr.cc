@@ -44,7 +44,11 @@ CollectiveExecutorMgr::CollectiveExecutorMgr(
           // Use a 8MB stack size for collective operations. The default stack
           // size is 64KB in thread_manager.cc is not enough for NCCL
           // operations, b/446237508.
-          ThreadOptions{.stack_size = 8 * 1024 * 1024})) {}
+          [] {
+            ThreadOptions options;
+            options.stack_size = 8 * 1024 * 1024;
+            return options;
+          }())) {}
 
 CollectiveExecutorMgr::~CollectiveExecutorMgr() {
   for (auto iter : executor_table_) {

@@ -113,8 +113,9 @@ absl::StatusOr<std::optional<Annotation>> ParseAnnotation(
   annotation.group_id = parse_integer(annotation_fields[0]);
   if (annotation_fields.size() == 2 &&
       parse_integer(annotation_fields[1]).has_value()) {
-    annotation.iteration_id = AnnotationIterationId{
-        .iteration_id = *parse_integer(annotation_fields[1])};
+    AnnotationIterationId iteration_id;
+    iteration_id.iteration_id = *parse_integer(annotation_fields[1]);
+    annotation.iteration_id = iteration_id;
   }
 
   return annotation;

@@ -3012,6 +3012,7 @@ cc_library(
         ":tensor_list",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -4197,6 +4198,7 @@ tf_kernel_library(
         "//tensorflow/core/platform:stream_executor",
     ]) + if_cuda_or_rocm([
         ":gpu_utils",
+        "@xla//xla/stream_executor/gpu:gpu_asm_opts",
         "@xla//xla/stream_executor/gpu:redzone_allocator",
         "//tensorflow/core/util/autotune_maps:conv_parameters",
         "//tensorflow/core/util/autotune_maps:conv_autotune_maps",
@@ -6294,6 +6296,7 @@ cc_library(
         ":mfcc_mel_filterbank",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

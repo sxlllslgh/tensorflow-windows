@@ -1,0 +1,15 @@
+diff --git a/include/rapids_logger/logger.hpp b/include/rapids_logger/logger.hpp
+--- a/include/rapids_logger/logger.hpp
++++ b/include/rapids_logger/logger.hpp
+@@ -25,7 +25,11 @@
+ #include <type_traits>
+ #include <vector>
+ 
++#if defined(_MSC_VER) && !defined(__clang__)
++#define RAPIDS_LOGGER_EXPORT
++#else
+ #define RAPIDS_LOGGER_EXPORT __attribute__((visibility("default")))
++#endif
+ 
+ namespace rapids_logger {
+ 

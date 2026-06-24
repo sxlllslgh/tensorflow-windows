@@ -1,172 +1,197 @@
 <div align="center">
-  <img src="https://www.tensorflow.org/images/tf_logo_horizontal.png">
+  <img src="docs/assets/windows-cuda-modified-banner.png" alt="TensorFlow Windows CUDA Patch Build banner">
 </div>
 
-[![Python](https://img.shields.io/pypi/pyversions/tensorflow.svg)](https://badge.fury.io/py/tensorflow)
-[![PyPI](https://badge.fury.io/py/tensorflow.svg)](https://badge.fury.io/py/tensorflow)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.4724125.svg)](https://doi.org/10.5281/zenodo.4724125)
-[![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/1486/badge)](https://bestpractices.coreinfrastructure.org/projects/1486)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/tensorflow/tensorflow/badge)](https://securityscorecards.dev/viewer/?uri=github.com/tensorflow/tensorflow)
-[![Fuzzing Status](https://oss-fuzz-build-logs.storage.googleapis.com/badges/tensorflow.svg)](https://bugs.chromium.org/p/oss-fuzz/issues/list?sort=-opened&can=1&q=proj:tensorflow)
-[![Fuzzing Status](https://oss-fuzz-build-logs.storage.googleapis.com/badges/tensorflow-py.svg)](https://bugs.chromium.org/p/oss-fuzz/issues/list?sort=-opened&can=1&q=proj:tensorflow-py)
-[![OSSRank](https://shields.io/endpoint?url=https://ossrank.com/shield/44)](https://ossrank.com/p/44)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v1.4%20adopted-ff69b4.svg)](CODE_OF_CONDUCT.md)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.21.0-FF6F00?logo=tensorflow&logoColor=white)](https://github.com/tensorflow/tensorflow/releases/tag/v2.21.0)
+[![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Windows](https://img.shields.io/badge/Windows-x86--64-0078D6?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/)
+[![CUDA](https://img.shields.io/badge/CUDA-13.3-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
+[![cuDNN](https://img.shields.io/badge/cuDNN-9-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cudnn)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-**`Documentation`** |
-------------------- |
-[![Documentation](https://img.shields.io/badge/api-reference-blue.svg)](https://www.tensorflow.org/api_docs/) |
+# TensorFlow 2.21.0 for Native Windows CUDA
 
-[TensorFlow](https://www.tensorflow.org/) is an end-to-end open source platform
-for machine learning. It has a comprehensive, flexible ecosystem of
-[tools](https://www.tensorflow.org/resources/tools),
-[libraries](https://www.tensorflow.org/resources/libraries-extensions), and
-[community](https://www.tensorflow.org/community) resources that lets
-researchers push the state-of-the-art in ML and developers easily build and
-deploy ML-powered applications.
+This repository is a Windows-focused release branch based on upstream
+[TensorFlow v2.21.0](https://github.com/tensorflow/tensorflow/releases/tag/v2.21.0).
+It carries local build fixes for producing TensorFlow artifacts on native
+Windows x86-64 with CPython 3.14, CUDA 13.3, and cuDNN 9.
 
-TensorFlow was originally developed by researchers and engineers working within
-the Machine Intelligence team at Google Brain to conduct research in machine
-learning and neural networks. However, the framework is versatile enough to be
-used in other areas as well.
+This is not an official TensorFlow PyPI release. The release artifacts are
+intended to be downloaded from this fork's GitHub Releases page.
 
-TensorFlow provides stable [Python](https://www.tensorflow.org/api_docs/python)
-and [C++](https://www.tensorflow.org/api_docs/cc) APIs, as well as a
-non-guaranteed backward compatible API for
-[other languages](https://www.tensorflow.org/api_docs).
+## Supported Configuration
 
-Keep up-to-date with release announcements and security updates by subscribing
-to
-[announce@tensorflow.org](https://groups.google.com/a/tensorflow.org/forum/#!forum/announce).
-See all the [mailing lists](https://www.tensorflow.org/community/forums).
+| Component | Version or layout |
+| --- | --- |
+| TensorFlow base | 2.21.0 |
+| Platform | Native Windows x86-64 |
+| Python ABI | CPython 3.14, `cp314-win_amd64` |
+| CUDA | 13.3 |
+| cuDNN | 9.23.2 |
+| GPU code | `sm_75`, `sm_80`, `sm_86`, `sm_87`, `sm_88`, `sm_89`, `sm_90`, `sm_100`, `sm_103`, `sm_110`, `sm_120`, `sm_121`, `compute_121` |
+| C API | `tensorflow.dll` and `tensorflow.lib` |
+| C++ API | `tensorflow_cc.dll` and `tensorflow_cc.lib` |
 
-## Install
+The C++ release ships one public C++ DLL: `tensorflow_cc.dll`.
 
-See the [TensorFlow install guide](https://www.tensorflow.org/install) for the
-[pip package](https://www.tensorflow.org/install/pip), to
-[enable GPU support](https://www.tensorflow.org/install/gpu), use a
-[Docker container](https://www.tensorflow.org/install/docker), and
-[build from source](https://www.tensorflow.org/install/source).
+## What Changed
 
-To install the current release, which includes support for
-[CUDA-enabled GPU cards](https://www.tensorflow.org/install/gpu) *(Ubuntu and
-Windows)*:
+This branch keeps the upstream TensorFlow source layout and adds the Windows
+build support needed by this release:
 
-```
-$ pip install tensorflow
-```
+- CPython 3.14 toolchain and wheel dependency support.
+- Native Windows CUDA 13.3 and cuDNN 9 configuration fixes.
+- MSVC and NVCC compatibility fixes across TensorFlow, XLA, MLIR, and selected
+  third-party dependencies.
+- Curated Windows DEF exports for user-facing C and C++ symbols, avoiding the
+  MSVC import-library limit while keeping common TensorFlow C++ graph/session
+  programs linkable.
+- Final artifact targets for the Python wheel, C API DLL/import library, C++
+  DLL/import library, and installable headers.
+- Runtime DLL discovery for CUDA, CUPTI, and cuDNN through
+  `TF_CUDA_DLL_DIRECTORIES`, `CUDA_PATH`, `LOCAL_CUDA_PATH`, `CUDNN_PATH`, and
+  `LOCAL_CUDNN_PATH`, with defaults for `D:\CUDA` and `D:\CUDNN`.
+- Native Windows CUDA test/build configs, including optional oneDNN/MKL configs
+  and the Windows NUMA noop test path.
 
-Other devices (DirectX and MacOS-metal) are supported using
-[Device Plugins](https://www.tensorflow.org/install/gpu_plugins#available_devices).
+## Install the Python Wheel
 
-A smaller CPU-only package is also available:
+Install CPython 3.14 first. A normal installation can be as simple as:
 
-```
-$ pip install tensorflow-cpu
-```
-
-To update TensorFlow to the latest version, add `--upgrade` flag to the above
-commands.
-
-*Nightly binaries are available for testing using the
-[tf-nightly](https://pypi.python.org/pypi/tf-nightly) and
-[tf-nightly-cpu](https://pypi.python.org/pypi/tf-nightly-cpu) packages on PyPI.*
-
-#### *Try your first TensorFlow program*
-
-```shell
-$ python
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install .\wheel\tensorflow-2.21.0-cp314-cp314-win_amd64.whl
 ```
 
-```python
->>> import tensorflow as tf
->>> tf.add(1, 2).numpy()
-3
->>> hello = tf.constant('Hello, TensorFlow!')
->>> hello.numpy()
-b'Hello, TensorFlow!'
+The wheel metadata uses a Python 3.14-compatible `h5py` dependency, so users
+should not need `--no-deps` for the normal release wheel install path.
+
+Run a quick import test:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import tensorflow as tf; print(tf.__version__); print(tf.matmul([[1.,2.],[3.,4.]], [[5.,6.],[7.,8.]]).numpy().tolist())"
 ```
 
-For more examples, see the
-[TensorFlow Tutorials](https://www.tensorflow.org/tutorials/).
+## Use the C API
 
-## Contribution guidelines
+Add the C API DLL directory to `PATH`, include the release headers, and link the
+import library:
 
-**If you want to contribute to TensorFlow, be sure to review the
-[Contribution Guidelines](CONTRIBUTING.md). This project adheres to TensorFlow's
-[Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to
-uphold this code.**
+```powershell
+$Release = "C:\path\to\release"
+$env:PATH = "$Release\c_api\bin;$env:PATH"
 
-**We use [GitHub Issues](https://github.com/tensorflow/tensorflow/issues) for
-tracking requests and bugs, please see
-[TensorFlow Forum](https://discuss.tensorflow.org/) for general questions and
-discussion, and please direct specific questions to
-[Stack Overflow](https://stackoverflow.com/questions/tagged/tensorflow).**
+cl /nologo /MD /O2 /I"$Release\include" app.c /Fe:app_c.exe /link /LIBPATH:"$Release\c_api\lib" tensorflow.lib
+```
 
-The TensorFlow project strives to abide by generally accepted best practices in
-open-source software development.
+## Use the C++ API
 
-## Patching guidelines
+The C++ API uses `tensorflow_cc.dll` and `tensorflow_cc.lib`:
 
-Follow these steps to patch a specific version of TensorFlow, for example, to
-apply fixes to bugs or security vulnerabilities:
+```powershell
+$Release = "C:\path\to\release"
+$env:PATH = "$Release\cxx_api\bin;$Release\c_api\bin;$env:PATH"
 
-*   Clone the TensorFlow repository and switch to the appropriate branch for
-    your desired version—for example, `r2.8` for version 2.8.
-*   Apply the desired changes (i.e., cherry-pick them) and resolve any code
-    conflicts.
-*   Run TensorFlow tests and ensure they pass.
-*   [Build](https://www.tensorflow.org/install/source) the TensorFlow pip
-    package from source.
+cl /nologo /MD /EHsc /std:c++17 /O2 /I"$Release\include" app.cc /Fe:app_cc.exe /link /LIBPATH:"$Release\cxx_api\lib" tensorflow_cc.lib
+```
 
-## Continuous build status
+The smoke-tested C++ path covers common graph/session symbols such as
+`tensorflow::Scope`, `tensorflow::ClientSession`, `tensorflow::Input`,
+`tensorflow::ops::Const`, and `tensorflow::ops::MatMul`.
 
-You can find more community-supported platforms and configurations in the
-[TensorFlow SIG Build Community Builds Table](https://github.com/tensorflow/build#community-supported-tensorflow-builds).
+## Build from Source
 
-### Official Builds
+The release branch is intended to be built from the upstream `v2.21.0` tag plus
+this patch set. The default local configuration expects:
 
-Build Type                    | Status                                                                                                                                                                           | Artifacts
------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------
-**Linux CPU**                 | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-cc.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-cc.html)           | [PyPI](https://pypi.org/project/tf-nightly/)
-**Linux GPU**                 | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-gpu-py3.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-gpu-py3.html) | [PyPI](https://pypi.org/project/tf-nightly-gpu/)
-**Linux XLA**                 | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-xla.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/ubuntu-xla.html)         | TBA
-**macOS**                     | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/macos-py2-cc.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/macos-py2-cc.html)     | [PyPI](https://pypi.org/project/tf-nightly/)
-**Windows CPU**               | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/windows-cpu.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/windows-cpu.html)       | [PyPI](https://pypi.org/project/tf-nightly/)
-**Windows GPU**               | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/windows-gpu.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/windows-gpu.html)       | [PyPI](https://pypi.org/project/tf-nightly-gpu/)
-**Android**                   | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/android.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/android.html)               | [Download](https://bintray.com/google/tensorflow/tensorflow/_latestVersion)
-**Raspberry Pi 0 and 1**      | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/rpi01-py3.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/rpi01-py3.html)           | [Py3](https://storage.googleapis.com/tensorflow-nightly/tensorflow-1.10.0-cp34-none-linux_armv6l.whl)
-**Raspberry Pi 2 and 3**      | [![Status](https://storage.googleapis.com/tensorflow-kokoro-build-badges/rpi23-py3.svg)](https://storage.googleapis.com/tensorflow-kokoro-build-badges/rpi23-py3.html)           | [Py3](https://storage.googleapis.com/tensorflow-nightly/tensorflow-1.10.0-cp34-none-linux_armv7l.whl)
-**Libtensorflow MacOS CPU**   | Status Temporarily Unavailable                                                                                                                                                   | [Nightly Binary](https://storage.googleapis.com/libtensorflow-nightly/prod/tensorflow/release/macos/latest/macos_cpu_libtensorflow_binaries.tar.gz) [Official GCS](https://storage.googleapis.com/tensorflow/)
-**Libtensorflow Linux CPU**   | Status Temporarily Unavailable                                                                                                                                                   | [Nightly Binary](https://storage.googleapis.com/libtensorflow-nightly/prod/tensorflow/release/ubuntu_16/latest/cpu/ubuntu_cpu_libtensorflow_binaries.tar.gz) [Official GCS](https://storage.googleapis.com/tensorflow/)
-**Libtensorflow Linux GPU**   | Status Temporarily Unavailable                                                                                                                                                   | [Nightly Binary](https://storage.googleapis.com/libtensorflow-nightly/prod/tensorflow/release/ubuntu_16/latest/gpu/ubuntu_gpu_libtensorflow_binaries.tar.gz) [Official GCS](https://storage.googleapis.com/tensorflow/)
-**Libtensorflow Windows CPU** | Status Temporarily Unavailable                                                                                                                                                   | [Nightly Binary](https://storage.googleapis.com/libtensorflow-nightly/prod/tensorflow/release/windows/latest/cpu/windows_cpu_libtensorflow_binaries.tar.gz) [Official GCS](https://storage.googleapis.com/tensorflow/)
-**Libtensorflow Windows GPU** | Status Temporarily Unavailable                                                                                                                                                   | [Nightly Binary](https://storage.googleapis.com/libtensorflow-nightly/prod/tensorflow/release/windows/latest/gpu/windows_gpu_libtensorflow_binaries.tar.gz) [Official GCS](https://storage.googleapis.com/tensorflow/)
+- Python at `C:\Python314\python.exe`.
+- CUDA at `D:\CUDA`.
+- cuDNN at `D:\CUDNN`.
+- Bazel available on `PATH`.
+- An MSVC x64 developer toolchain.
 
-## Resources
+Set temporary directories and build outputs outside the source tree:
 
-*   [TensorFlow.org](https://www.tensorflow.org)
-*   [TensorFlow Tutorials](https://www.tensorflow.org/tutorials/)
-*   [TensorFlow Official Models](https://github.com/tensorflow/models/tree/master/official)
-*   [TensorFlow Examples](https://github.com/tensorflow/examples)
-*   [TensorFlow Codelabs](https://codelabs.developers.google.com/?cat=TensorFlow)
-*   [TensorFlow Blog](https://blog.tensorflow.org)
-*   [Learn ML with TensorFlow](https://www.tensorflow.org/resources/learn-ml)
-*   [TensorFlow Twitter](https://twitter.com/tensorflow)
-*   [TensorFlow YouTube](https://www.youtube.com/channel/UC0rqucBdTuFTjJiefW5t-IQ)
-*   [TensorFlow model optimization roadmap](https://www.tensorflow.org/model_optimization/guide/roadmap)
-*   [TensorFlow White Papers](https://www.tensorflow.org/about/bib)
-*   [TensorBoard Visualization Toolkit](https://github.com/tensorflow/tensorboard)
-*   [TensorFlow Code Search](https://cs.opensource.google/tensorflow/tensorflow)
+```powershell
+$Desktop = [Environment]::GetFolderPath("Desktop")
+$Tmp = Join-Path $Desktop "tmp"
+New-Item -ItemType Directory -Force $Tmp | Out-Null
 
-Learn more about the
-[TensorFlow Community](https://www.tensorflow.org/community) and how to
-[Contribute](https://www.tensorflow.org/community/contribute).
+$env:TEMP = $Tmp
+$env:TMP = $Tmp
+$env:TMPDIR = $Tmp
+$env:TEMP_DIR = $Tmp
+$env:TMP_DIR = $Tmp
+$env:TMEP_DIR = $Tmp
 
-## Courses
+$env:PYTHON_BIN_PATH = "C:\Python314\python.exe"
+$env:CUDA_PATH = "D:\CUDA"
+$env:CUDNN_PATH = "D:\CUDNN"
+$env:TF_ENABLE_WIN_CUDA = "1"
+$env:HERMETIC_CUDA_COMPUTE_CAPABILITIES = "sm_75,sm_80,sm_86,sm_87,sm_88,sm_89,sm_90,sm_100,sm_103,sm_110,sm_120,sm_121,compute_121"
+```
 
-* [Coursera](https://www.coursera.org/search?query=TensorFlow)
-* [Udacity](https://www.udacity.com/courses/all?search=TensorFlow)
-* [Edx](https://www.edx.org/search?q=TensorFlow)
+Configure and build:
+
+```powershell
+.\configure.py
+
+bazel `
+  --output_user_root="$Desktop\bazel_user_root" `
+  --output_base="$Desktop\bazel_output_base" `
+  build `
+  --config=opt `
+  --config=cuda `
+  --config=nonccl `
+  --dynamic_mode=off `
+  --@local_config_cuda//cuda:override_include_cuda_libs=true `
+  //tensorflow/tools/pip_package:wheel `
+  //tensorflow:tensorflow.dll `
+  //tensorflow:tensorflow_dll_import_lib `
+  //tensorflow:tensorflow_cc.dll `
+  //tensorflow:tensorflow_cc_dll_import_lib `
+  //tensorflow:install_headers
+```
+
+Optional Windows CUDA test configs are also available:
+
+```powershell
+bazel test --config=windows_x86_cuda_2022_pycpp_test
+bazel test --config=windows_x86_cuda_2022_wheel_test
+bazel test --config=windows_x86_cuda_2022_numa_noop_test
+```
+
+## Validation
+
+The release artifacts were smoke-tested with:
+
+- C API import-library link and MatMul execution.
+- C++ `tensorflow_cc.lib` link and graph/session MatMul execution.
+- Python wheel import and `tf.matmul`.
+- Runtime log scanning to ensure no local username or source/build path is
+  printed by the tested runtime paths.
+
+## Known Behavior
+
+Upstream TensorFlow 2.11 and newer prints a native Windows GPU support warning
+in Python and may report `tf.config.list_physical_devices("GPU") == []` on
+native Windows. This branch focuses on producing CUDA-linked native Windows
+artifacts from TensorFlow 2.21.0; it does not claim to change upstream's Python
+GPU device registration policy.
+
+The full upstream TensorFlow Bazel test matrix is not claimed for this release.
+Use the release smoke tests and the Windows CUDA configs above for this fork's
+validated paths.
+
+## Upstream TensorFlow Resources
+
+- [TensorFlow.org](https://www.tensorflow.org)
+- [TensorFlow API Reference](https://www.tensorflow.org/api_docs)
+- [TensorFlow Tutorials](https://www.tensorflow.org/tutorials)
+- [TensorFlow GitHub](https://github.com/tensorflow/tensorflow)
+- [TensorFlow Code of Conduct](CODE_OF_CONDUCT.md)
+- [TensorFlow Contribution Guidelines](CONTRIBUTING.md)
 
 ## License
 

@@ -17,7 +17,7 @@ limitations under the License.
 #include <cstdint>
 
 #include "absl/base/casts.h"
-#include "third_party/gpus/cuda/include/cuda/atomic"
+#include "third_party/gpus/cuda/include/cccl/cuda/atomic"
 #include "third_party/gpus/cuda/include/cuda_bf16.h"
 #include "xla/stream_executor/cuda/collective_signal_cuda.cu.h"  // IWYU pragma: keep
 #include "xla/stream_executor/cuda/cuda_platform_id.h"

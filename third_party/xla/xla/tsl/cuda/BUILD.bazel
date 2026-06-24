@@ -96,22 +96,33 @@ cuda_stub(
 
 cc_library(
     name = "cuda",  # buildifier: disable=duplicated-name
-    srcs = if_cuda_is_configured([
-        "cuda_stub.cc",
-        "cuda.tramp.S",
-    ]),
+    srcs = select({
+        "//xla/tsl:windows": [],
+        "//conditions:default": if_cuda_is_configured([
+            "cuda_stub.cc",
+            "cuda.tramp.S",
+        ]),
+    }),
     local_defines = [
         "IMPLIB_EXPORT_SHIMS=1",
     ],
-    textual_hdrs = ["cuda.inc"],
+    textual_hdrs = select({
+        "//xla/tsl:windows": [],
+        "//conditions:default": ["cuda.inc"],
+    }),
     visibility = ["//visibility:public"],
-    deps = if_cuda_is_configured([
-        # keep sorted
-        "//xla/tsl/platform:logging",
-        "@local_config_cuda//cuda:cuda_headers",
-        "@tsl//tsl/platform:dso_loader",
-        "@tsl//tsl/platform:load_library",
-    ]),
+    deps = select({
+        "//xla/tsl:windows": [
+            "@local_config_cuda//cuda:cuda_driver",
+        ],
+        "//conditions:default": if_cuda_is_configured([
+            # keep sorted
+            "//xla/tsl/platform:logging",
+            "@local_config_cuda//cuda:cuda_headers",
+            "@tsl//tsl/platform:dso_loader",
+            "@tsl//tsl/platform:load_library",
+        ]),
+    }),
 )
 
 cuda_stub(
@@ -450,6 +461,9 @@ cc_library(
 
 alias(
     name = "nvml",  # buildifier: disable=duplicated-name
-    actual = ":nvml_stub",
+    actual = select({
+        "//xla/tsl:windows": "@cuda_nvml//:nvml",
+        "//conditions:default": ":nvml_stub",
+    }),
     visibility = ["//visibility:public"],
 )

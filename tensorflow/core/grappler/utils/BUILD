@@ -97,6 +97,7 @@ cc_library(
         "//tensorflow/core:protos_all_cc",
         "//tensorflow/core/grappler:op_types",
         "@com_google_absl//absl/container:flat_hash_map",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -125,6 +126,7 @@ cc_library(
         "//tensorflow/core:protos_all_cc",
         "//tensorflow/core/grappler:graph_topology_view",
         "@com_google_absl//absl/container:flat_hash_map",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -374,6 +376,7 @@ cc_library(
         "@com_google_absl//absl/container:flat_hash_set",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/types:span",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -402,6 +405,7 @@ cc_library(
     deps = [
         ":graph_view",
         "@com_google_absl//absl/container:flat_hash_set",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

@@ -1,0 +1,1 @@
+exports_files(["msvc_no_stack_protector.patch"])

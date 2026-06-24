@@ -53,3 +53,15 @@ diff --git a/src/python/grpcio/grpc/BUILD.bazel b/src/python/grpcio/grpc/BUILD.b
      imports = ["../"],
      deps = [
          ":_observability",
+
+diff --git a/third_party/BUILD b/third_party/BUILD
+--- a/third_party/BUILD
++++ b/third_party/BUILD
+@@ -61,6 +61,6 @@ alias(
+ 
+ alias(
+     name = "protobuf_clib",
+-    actual = "@com_google_protobuf//:protoc_lib",
++    actual = "@com_google_protobuf//src/google/protobuf/compiler:plugin",
+     tags = ["manual"],
+ )

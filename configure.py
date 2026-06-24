@@ -35,6 +35,7 @@ _TF_BAZELRC_FILENAME = '.tf_configure.bazelrc'
 _TF_WORKSPACE_ROOT = ''
 _TF_BAZELRC = ''
 _TF_CURRENT_BAZEL_VERSION = None
+_TF_ENABLE_WIN_CUDA = 'TF_ENABLE_WIN_CUDA'
 
 NCCL_LIB_PATHS = [
     'lib64/', 'lib/powerpc64le-linux-gnu/', 'lib/x86_64-linux-gnu/', ''
@@ -62,6 +63,11 @@ def is_windows():
   return platform.system() == 'Windows'
 
 
+def is_windows_cuda_experimental(environ_cp):
+  return environ_cp.get(_TF_ENABLE_WIN_CUDA, '').strip().lower() in (
+      '1', 't', 'true', 'y', 'yes')
+
+
 def is_linux():
   return platform.system() == 'Linux'
 
@@ -80,6 +86,56 @@ def is_s390x():
 
 def is_cygwin():
   return platform.system().startswith('CYGWIN_NT')
+
+
+def find_windows_vc_path():
+  """Find a Visual C++ VC root on Windows."""
+  if not is_windows():
+    return None
+
+  bazel_vc = os.environ.get('BAZEL_VC')
+  if bazel_vc and os.path.isdir(bazel_vc):
+    return bazel_vc
+
+  bazel_vs = os.environ.get('BAZEL_VS')
+  if bazel_vs:
+    vc_path = os.path.join(bazel_vs, 'VC')
+    if os.path.isdir(vc_path):
+      return vc_path
+
+  roots = []
+  for env_name in ('ProgramFiles', 'ProgramFiles(x86)'):
+    root = os.environ.get(env_name)
+    if root:
+      roots.append(os.path.join(root, 'Microsoft Visual Studio'))
+  roots.extend([
+      r'C:\Program Files\Microsoft Visual Studio',
+      r'C:\Program Files (x86)\Microsoft Visual Studio',
+  ])
+
+  candidates = []
+  for root in roots:
+    if not os.path.isdir(root):
+      continue
+    for major in os.listdir(root):
+      major_path = os.path.join(root, major)
+      if not os.path.isdir(major_path):
+        continue
+      for edition in os.listdir(major_path):
+        vc_path = os.path.join(major_path, edition, 'VC')
+        msvc_root = os.path.join(vc_path, 'Tools', 'MSVC')
+        if not os.path.isdir(msvc_root):
+          continue
+        for version in os.listdir(msvc_root):
+          cl_path = os.path.join(
+              msvc_root, version, 'bin', 'Hostx64', 'x64', 'cl.exe')
+          if os.path.isfile(cl_path):
+            candidates.append((major, edition, version, vc_path))
+
+  if not candidates:
+    return None
+  candidates.sort()
+  return candidates[-1][3]
 
 
 def get_input(question):
@@ -180,6 +236,15 @@ def get_python_major_version(python_bin_path):
   return run_shell([python_bin_path, '-c', 'import sys; print(sys.version[0])'])
 
 
+def get_python_major_minor_version(python_bin_path):
+  """Get the python major.minor version."""
+  return run_shell([
+      python_bin_path, '-c',
+      'import sys; print("{}.{}".format(sys.version_info[0], '
+      'sys.version_info[1]))'
+  ])
+
+
 def setup_python(environ_cp):
   """Setup python related env variables."""
   # Get PYTHON_BIN_PATH, default is the current running python.
@@ -223,6 +288,7 @@ def setup_python(environ_cp):
     environ_cp['PYTHON_LIB_PATH'] = python_lib_path
 
   python_major_version = get_python_major_version(python_bin_path)
+  python_major_minor_version = get_python_major_minor_version(python_bin_path)
   if python_major_version == '2':
     write_to_bazelrc('build --host_force_python=PY2')
 
@@ -233,6 +299,14 @@ def setup_python(environ_cp):
   # Set-up env variables used by python_configure.bzl
   write_action_env_to_bazelrc('PYTHON_BIN_PATH', python_bin_path)
   write_action_env_to_bazelrc('PYTHON_LIB_PATH', python_lib_path)
+  write_to_bazelrc('build --repo_env PYTHON_BIN_PATH="{}"'.format(
+      python_bin_path))
+  write_to_bazelrc('build --repo_env HERMETIC_PYTHON_VERSION={}'.format(
+      python_major_minor_version))
+  if is_windows_cuda_experimental(environ_cp):
+    write_to_bazelrc('build --extra_toolchains=@python_{}_system_toolchains//:all'
+                     .format(python_major_minor_version.replace('.', '_')))
+    write_to_bazelrc('build --define=protobuf_allow_msvc=true')
   write_to_bazelrc('build --python_path=\"{}"'.format(python_bin_path))
   environ_cp['PYTHON_BIN_PATH'] = python_bin_path
 
@@ -1058,6 +1132,8 @@ def set_cuda_local_path(environ_cp, dist_name, env_var):
       environ_cp, env_var, ask_path, None
   )
   if local_path:
+    if is_windows():
+      local_path = local_path.replace('\\', '/')
     environ_cp[env_var] = local_path
     write_repo_env_to_bazelrc('cuda', env_var, local_path)
 
@@ -1134,6 +1210,10 @@ def set_system_libs_flag(environ_cp):
 
 def set_windows_build_flags(environ_cp):
   """Set Windows specific build options."""
+
+  # fmt/spdlog and several generated sources assume UTF-8 input when compiling
+  # with MSVC.
+  write_to_bazelrc('build --copt=/utf-8 --host_copt=/utf-8')
 
   # First available in VS 16.4. Speeds up Windows compile times by a lot. See
   # https://groups.google.com/a/tensorflow.org/d/topic/build/SsW98Eo7l3o/discussion
@@ -1219,6 +1299,9 @@ def main():
   cleanup_makefile()
   setup_python(environ_cp)
 
+  win_cuda_experimental = is_windows() and is_windows_cuda_experimental(
+      environ_cp)
+
   if is_windows():
     environ_cp['TF_NEED_OPENCL'] = '0'
     environ_cp['TF_CUDA_CLANG'] = '0'
@@ -1271,22 +1354,56 @@ def main():
   if (environ_cp.get('TF_NEED_ROCM') == '1' and environ_cp.get('HIP_PLATFORM')):
     write_action_env_to_bazelrc('HIP_PLATFORM', environ_cp.get('HIP_PLATFORM'))
 
-  if is_windows():
+  if is_windows() and not win_cuda_experimental:
     print('\nWARNING: Cannot build with CUDA support on Windows.\n'
           'Starting in TF 2.11, CUDA build is not supported for Windows. '
           'For using TensorFlow GPU on Windows, you will need to build/install '
           'TensorFlow in WSL2.\n')
     environ_cp['TF_NEED_CUDA'] = '0'
   else:
+    if win_cuda_experimental:
+      print('\nWARNING: Experimental native Windows CUDA build requested.\n'
+            'This path is not supported by upstream TensorFlow >= 2.11 and '
+            'is expected to need local toolchain fixes.\n')
     environ_cp['TF_NEED_CUDA'] = str(
         int(get_var(environ_cp, 'TF_NEED_CUDA', 'CUDA', False)))
   if environ_cp.get('TF_NEED_CUDA') == '1':
+    if win_cuda_experimental:
+      write_repo_env_to_bazelrc('cuda', 'CUDA_NVCC', '1')
+      write_repo_env_to_bazelrc('cuda', 'HERMETIC_NCCL_VERSION', '')
+      write_repo_env_to_bazelrc('cuda', 'HERMETIC_NVSHMEM_VERSION', '')
+      write_repo_env_to_bazelrc('cuda', 'USE_HERMETIC_CC_TOOLCHAIN', '0')
+      write_repo_env_to_bazelrc('cuda', 'USE_PYWRAP_RULES', '')
+      vc_path = find_windows_vc_path()
+      if vc_path:
+        vc_path = vc_path.replace('\\', '/')
+        write_repo_env_to_bazelrc('cuda', 'BAZEL_VC', vc_path)
+        write_action_env_to_bazelrc('BAZEL_VC', vc_path)
+      write_action_env_to_bazelrc('TF_NVCC_CLANG', '1')
+      write_to_bazelrc(
+          'build:cuda --crosstool_top=@local_config_cuda//crosstool:toolchain'
+      )
+      write_to_bazelrc(
+          'build:cuda --noincompatible_enable_cc_toolchain_resolution'
+      )
+      write_to_bazelrc('build:cuda --cpu=x64_windows')
+      write_to_bazelrc('build:cuda --compiler=msvc-cl')
+      write_to_bazelrc(
+          'build:cuda --per_file_copt=external/riegeli/.*@/std:c++20'
+      )
+      write_to_bazelrc(
+          'build:cuda --host_per_file_copt=external/riegeli/.*@/std:c++20'
+      )
+      write_to_bazelrc('build:cuda --host_features=compiler_param_file')
+      write_to_bazelrc('build:cuda --host_features=archive_param_file')
+      write_to_bazelrc('build --config=nonccl')
     set_hermetic_cuda_version(environ_cp)
     set_hermetic_cudnn_version(environ_cp)
     set_hermetic_cuda_compute_capabilities(environ_cp)
     set_cuda_local_path(environ_cp, 'CUDA', 'LOCAL_CUDA_PATH')
     set_cuda_local_path(environ_cp, 'CUDNN', 'LOCAL_CUDNN_PATH')
-    set_cuda_local_path(environ_cp, 'NCCL', 'LOCAL_NCCL_PATH')
+    if not win_cuda_experimental:
+      set_cuda_local_path(environ_cp, 'NCCL', 'LOCAL_NCCL_PATH')
 
     if 'LD_LIBRARY_PATH' in environ_cp and environ_cp.get(
         'LD_LIBRARY_PATH') != '1':

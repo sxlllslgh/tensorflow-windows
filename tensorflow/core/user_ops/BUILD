@@ -27,6 +27,7 @@ cc_library(
     deps = [
         "//tensorflow/core:framework",
         "//tensorflow/core:portable_gif_internal",
+        "@xla//xla/tsl/concurrency:executor",
     ],
     alwayslink = 1,
 )

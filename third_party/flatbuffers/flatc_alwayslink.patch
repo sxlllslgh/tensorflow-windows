@@ -1,0 +1,11 @@
+diff --git a/src/BUILD.bazel b/src/BUILD.bazel
+--- a/src/BUILD.bazel
++++ b/src/BUILD.bazel
+@@ -97,6 +97,7 @@ cc_library(
+ # Public flatc compiler.
+ cc_library(
+     name = "flatc",
++    alwayslink = 1,
+     srcs = [
+         "bfbs_gen.h",
+         "bfbs_gen_lua.cpp",

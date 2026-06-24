@@ -47,10 +47,12 @@ mlir::LogicalResult ExpandIntegerPower(mlir::math::IPowIOp op,
                                        mlir::PatternRewriter& rewriter) {
   llvm::SmallVector<mlir::Type> result_types(op->getResultTypes());
   llvm::SmallVector<mlir::Type> arg_types(op->getOperandTypes());
+  mlir::ValueRange operands(op->getOperands());
+  mlir::mhlo::PowOp::Adaptor adaptor(operands, op->getAttrDictionary());
   mlir::Value result =
       mlir::mhlo::impl::mapMhloOpToStdScalarOp<mlir::mhlo::PowOp>(
-          op.getLoc(), result_types, arg_types, {op->getOperands()},
-          op->getAttrs(), &rewriter);
+          op.getLoc(), result_types, arg_types, adaptor, op->getAttrs(),
+          &rewriter);
 
   rewriter.replaceOp(op, result);
   return mlir::success();

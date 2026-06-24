@@ -1,0 +1,229 @@
+diff --git a/cpp/include/rmm/resource_ref.hpp b/cpp/include/rmm/resource_ref.hpp
+--- a/cpp/include/rmm/resource_ref.hpp
++++ b/cpp/include/rmm/resource_ref.hpp
+@@ -14,9 +14,13 @@
+  */
+ #pragma once
+ 
++#include <rmm/cuda_stream_view.hpp>
+ #include <rmm/detail/cuda_memory_resource.hpp>
+ #include <rmm/detail/error.hpp>
+ #include <rmm/detail/export.hpp>
++#include <rmm/mr/device/device_memory_resource.hpp>
++
++#include <cstddef>
+ 
+ namespace RMM_NAMESPACE {
+ 
+@@ -37,7 +41,40 @@ using device_resource_ref = cuda::mr::resource_ref<cuda::mr::device_accessible>;
+  * @brief Alias for a `cuda::mr::async_resource_ref` with the property
+  * `cuda::mr::device_accessible`.
+  */
+-using device_async_resource_ref = cuda::mr::resource_ref<cuda::mr::device_accessible>;
++class device_async_resource_ref {
++ public:
++  device_async_resource_ref(device_async_resource_ref const&)            = default;
++  device_async_resource_ref& operator=(device_async_resource_ref const&) = default;
++
++  device_async_resource_ref(mr::device_memory_resource& res) : ref_{res} {}
++  device_async_resource_ref(mr::device_memory_resource* res) : ref_{*res} {}
++  device_async_resource_ref(cuda::mr::resource_ref<cuda::mr::device_accessible> ref) : ref_{ref} {}
++
++  operator cuda::mr::resource_ref<cuda::mr::device_accessible>() const { return ref_; }
++
++  [[nodiscard]] void* allocate_async(std::size_t bytes, cuda_stream_view stream)
++  {
++    return ref_.allocate(static_cast<cuda::stream_ref>(stream), bytes);
++  }
++
++  [[nodiscard]] void* allocate_async(std::size_t bytes, std::size_t alignment, cuda_stream_view stream)
++  {
++    return ref_.allocate(static_cast<cuda::stream_ref>(stream), bytes, alignment);
++  }
++
++  void deallocate_async(void* ptr, std::size_t bytes, cuda_stream_view stream)
++  {
++    ref_.deallocate(static_cast<cuda::stream_ref>(stream), ptr, bytes);
++  }
++
++  void deallocate_async(void* ptr, std::size_t bytes, std::size_t alignment, cuda_stream_view stream)
++  {
++    ref_.deallocate(static_cast<cuda::stream_ref>(stream), ptr, bytes, alignment);
++  }
++
++ private:
++  cuda::mr::resource_ref<cuda::mr::device_accessible> ref_;
++};
+ 
+ /**
+  * @brief Alias for a `cuda::mr::resource_ref` with the property
+diff --git a/cpp/include/rmm/mr/device/device_memory_resource.hpp b/cpp/include/rmm/mr/device/device_memory_resource.hpp
+--- a/cpp/include/rmm/mr/device/device_memory_resource.hpp
++++ b/cpp/include/rmm/mr/device/device_memory_resource.hpp
+@@ -197,6 +197,54 @@ class device_memory_resource {
+     do_deallocate(ptr, rmm::align_up(bytes, alignment), cuda_stream_view{});
+   }
+ 
++  /**
++   * @brief CUDA 13.3 CCCL synchronous memory_resource allocation entry point.
++   */
++  void* allocate_sync(std::size_t bytes, std::size_t alignment)
++  {
++    return allocate(bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL synchronous memory_resource deallocation entry point.
++   */
++  void deallocate_sync(void* ptr, std::size_t bytes, std::size_t alignment)
++  {
++    deallocate(ptr, bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource allocation entry point.
++   */
++  void* allocate(cuda::stream_ref stream, std::size_t bytes, std::size_t alignment)
++  {
++    return allocate_async(bytes, alignment, cuda_stream_view{stream});
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource allocation entry point.
++   */
++  void* allocate(cuda::stream_ref stream, std::size_t bytes)
++  {
++    return allocate_async(bytes, cuda_stream_view{stream});
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource deallocation entry point.
++   */
++  void deallocate(cuda::stream_ref stream, void* ptr, std::size_t bytes, std::size_t alignment)
++  {
++    deallocate_async(ptr, bytes, alignment, cuda_stream_view{stream});
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource deallocation entry point.
++   */
++  void deallocate(cuda::stream_ref stream, void* ptr, std::size_t bytes)
++  {
++    deallocate_async(ptr, bytes, cuda_stream_view{stream});
++  }
++
+   /**
+    * @brief Allocates memory of size at least \p bytes.
+    *
+diff --git a/cpp/include/rmm/mr/device/per_device_resource.hpp b/cpp/include/rmm/mr/device/per_device_resource.hpp
+--- a/cpp/include/rmm/mr/device/per_device_resource.hpp
++++ b/cpp/include/rmm/mr/device/per_device_resource.hpp
+@@ -255,6 +255,7 @@ inline device_memory_resource* set_per_device_resource(cuda_device_id device_id,
+   // Python API still uses the raw pointer API. Once the Python API is updated to use
+   // resource_ref, this call can be removed.
+-  detail::set_per_device_resource_ref_unsafe(device_id, new_mr);
++  detail::set_per_device_resource_ref_unsafe(device_id,
++                                             (new_mr == nullptr) ? detail::initial_resource() : new_mr);
+ 
+   auto& map          = detail::get_map();
+   auto const old_itr = map.find(device_id.value());
+diff --git a/cpp/include/rmm/mr/host/host_memory_resource.hpp b/cpp/include/rmm/mr/host/host_memory_resource.hpp
+--- a/cpp/include/rmm/mr/host/host_memory_resource.hpp
++++ b/cpp/include/rmm/mr/host/host_memory_resource.hpp
+@@ -17,6 +17,8 @@
+ #include <rmm/detail/export.hpp>
+ #include <rmm/detail/nvtx/ranges.hpp>
+ 
++#include <cuda/stream_ref>
++
+ #include <cstddef>
+ 
+ namespace RMM_NAMESPACE {
+@@ -93,6 +95,54 @@ class host_memory_resource {
+     do_deallocate(ptr, bytes, alignment);
+   }
+ 
++  /**
++   * @brief CUDA 13.3 CCCL synchronous memory_resource allocation entry point.
++   */
++  void* allocate_sync(std::size_t bytes, std::size_t alignment)
++  {
++    return allocate(bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL synchronous memory_resource deallocation entry point.
++   */
++  void deallocate_sync(void* ptr, std::size_t bytes, std::size_t alignment)
++  {
++    deallocate(ptr, bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource allocation entry point.
++   */
++  void* allocate(cuda::stream_ref, std::size_t bytes, std::size_t alignment)
++  {
++    return allocate(bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource allocation entry point.
++   */
++  void* allocate(cuda::stream_ref, std::size_t bytes)
++  {
++    return allocate(bytes);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource deallocation entry point.
++   */
++  void deallocate(cuda::stream_ref, void* ptr, std::size_t bytes, std::size_t alignment)
++  {
++    deallocate(ptr, bytes, alignment);
++  }
++
++  /**
++   * @brief CUDA 13.3 CCCL stream-ordered memory_resource deallocation entry point.
++   */
++  void deallocate(cuda::stream_ref, void* ptr, std::size_t bytes)
++  {
++    deallocate(ptr, bytes);
++  }
++
+   /**
+    * @brief Compare this resource to another.
+    *
+diff --git a/cpp/include/rmm/mr/pinned_host_memory_resource.hpp b/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
+--- a/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
++++ b/cpp/include/rmm/mr/pinned_host_memory_resource.hpp
+@@ -84,6 +84,29 @@ class pinned_host_memory_resource {
+       ptr, bytes, alignment, [](void* ptr) { RMM_ASSERT_CUDA_SUCCESS(cudaFreeHost(ptr)); });
+   }
+ 
++  static void* allocate_sync(std::size_t bytes,
++                             std::size_t alignment = rmm::RMM_DEFAULT_HOST_ALIGNMENT)
++  {
++    return allocate(bytes, alignment);
++  }
++
++  static void deallocate_sync(void* ptr,
++                              std::size_t bytes,
++                              std::size_t alignment = rmm::RMM_DEFAULT_HOST_ALIGNMENT) noexcept
++  {
++    deallocate(ptr, bytes, alignment);
++  }
++
++  static void* allocate(cuda::stream_ref stream, std::size_t bytes, std::size_t alignment)
++  {
++    return allocate_async(bytes, alignment, stream);
++  }
++
++  static void deallocate(cuda::stream_ref stream, void* ptr, std::size_t bytes, std::size_t alignment) noexcept
++  {
++    deallocate_async(ptr, bytes, alignment, stream);
++  }
++
+   /**
+    * @brief Allocates pinned host memory of size at least \p bytes bytes.
+    *

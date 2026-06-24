@@ -175,6 +175,7 @@ cc_library(
         "//tensorflow/core:protos_all_cc",
         "//tensorflow/core/platform:errors",
         "//tensorflow/core/platform:status",
+        "@xla//xla/tsl/concurrency:executor",
     ]),
 )
 

@@ -1,0 +1,28 @@
+diff --git a/ynnpack/subgraph/stencil_copy.cc b/ynnpack/subgraph/stencil_copy.cc
+--- a/ynnpack/subgraph/stencil_copy.cc
++++ b/ynnpack/subgraph/stencil_copy.cc
+@@ -187,15 +187,15 @@ ynn_status ynn_define_stencil_copy(ynn_subgraph_t subgraph, size_t num_stencils,
+   ynn_node::stencil_copy op_data;
+   op_data.stencils.reserve(num_stencils);
+   for (size_t i = 0; i < num_stencils; ++i) {
+-    op_data.stencils.push_back({
+-        // Swap the axes to get the slinky dimensions.
+-        .axis = axis_to_slinky_dim(input.rank(), stencil_axes[i]),
+-        .new_axis =
+-            axis_to_slinky_dim(input.rank() + num_stencils, new_axes[i]),
+-        .extent = stencil_dims[i],
+-        .stride = stencil_strides[i],
+-        .dilation = stencil_dilations[i],
+-    });
++    stencil_info stencil;
++    // Swap the axes to get the slinky dimensions.
++    stencil.axis = axis_to_slinky_dim(input.rank(), stencil_axes[i]);
++    stencil.new_axis =
++        axis_to_slinky_dim(input.rank() + num_stencils, new_axes[i]);
++    stencil.extent = stencil_dims[i];
++    stencil.stride = stencil_strides[i];
++    stencil.dilation = stencil_dilations[i];
++    op_data.stencils.push_back(stencil);
+   }
+ 
+   ynn::define_stencil_copy(*subgraph, node, std::move(op_data), input_id,

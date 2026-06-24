@@ -591,6 +591,7 @@ def tf_gen_op_libs(
     # for various languages.
     if not deps:
         deps = []
+    deps = deps + if_windows(["@xla//xla/tsl/concurrency:executor"])
     for n in op_lib_names:
         cc_library(
             name = n + "_op_lib",
@@ -1174,7 +1175,11 @@ def tf_gen_op_wrapper_cc(
         copts = tf_copts(),
         linkopts = if_not_windows(["-lm", "-Wl,-ldl"]) + lrt_if_needed(),
         linkstatic = 1,  # Faster to link this one-time-use binary dynamically
-        deps = [op_gen] + deps,
+        deps = [op_gen] + deps + if_windows([
+            clean_dep("//tensorflow/core:framework_internal_impl"),
+            clean_dep("//tensorflow/core:lib_internal_impl"),
+            clean_dep("//tensorflow/core/profiler:profiler_impl"),
+        ]),
     )
 
     srcs = api_def_srcs[:]

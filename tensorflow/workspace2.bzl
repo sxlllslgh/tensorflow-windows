@@ -176,6 +176,11 @@ def _tf_repositories():
     # LINT.IfChange(xnnpack)
     tf_http_archive(
         name = "XNNPACK",
+        patch_file = [
+            "@xla//third_party/xnnpack:layering_check_fix.patch",
+            "@xla//third_party/xnnpack:msvc_disable_ynnpack_avx512.patch",
+            "@xla//third_party/xnnpack:msvc_stencil_copy_cxx17.patch",
+        ],
         sha256 = "44bf8a258cfd0d7b500b6058a2bb5c7387c8cebba295cfca985a68d16513f7c8",
         strip_prefix = "XNNPACK-25b42dfddb0ee22170d73ff0d4b333ea1e6edfeb",
         urls = tf_mirror_urls("https://github.com/google/XNNPACK/archive/25b42dfddb0ee22170d73ff0d4b333ea1e6edfeb.zip"),
@@ -893,6 +898,11 @@ def _tf_repositories():
     # third_party/py/riegeli) that are used in TF.
     tf_http_archive(
         name = "riegeli",
+        patch_file = [
+            "//third_party/riegeli:msvc_cpp17_compare.patch",
+            "//third_party/riegeli:msvc_initializer_maker_dispatch.patch",
+            "//third_party/riegeli:msvc_binary_search_optional_overload.patch",
+        ],
         sha256 = "590ec559107fc7082e1a7d70e9c9bfb8624c79dabca0a05fe1bcba1d7a591ec8",
         strip_prefix = "riegeli-a37c3dbdd5d2a15113d363c7a7c41c30453e482f",
         urls = tf_mirror_urls("https://github.com/google/riegeli/archive/a37c3dbdd5d2a15113d363c7a7c41c30453e482f.zip"),

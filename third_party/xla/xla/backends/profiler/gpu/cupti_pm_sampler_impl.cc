@@ -86,7 +86,9 @@ CuptiPmSamplerDevice::~CuptiPmSamplerDevice() {
 // These strucs also have a pPriv field which must be null, ie:
 // CUpti_Struct_Type var = { CUpti_Struct_Type_STRUCT_SIZE, .pPriv = nullptr }
 #define DEF_SIZED_PRIV_STRUCT(type, name) \
-  type name = {.structSize = type##_STRUCT_SIZE, .pPriv = nullptr}
+  type name = {};                         \
+  name.structSize = type##_STRUCT_SIZE;   \
+  name.pPriv = nullptr
 
 // Fetch chip name for this device
 absl::Status CuptiPmSamplerDevice::GetChipName() {

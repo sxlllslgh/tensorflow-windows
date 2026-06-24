@@ -283,10 +283,14 @@ py_binary(
 
 genrule(
     name = "setup_py",
-    srcs = ["setup.py.tpl"],
+    srcs = [
+        "modify_setup_py.py",
+        "setup.py.tpl",
+        "@xla//third_party/py:setup_py_nvidia_dependencies_util",
+    ],
     outs = ["setup.py"],
     cmd = """
-      $(location :modify_setup_py_binary) \\
+      PYTHONPATH=external/xla "$$PYTHON_BIN_PATH" $(location modify_setup_py.py) \\
           --template_file $(location setup.py.tpl) \\
           --output_file $(OUTS) \\
           --nvidia_wheel_versions_data '{nvidia_wheel_versions}' \\
@@ -298,7 +302,6 @@ genrule(
         wheel_version = TF_VERSION,
         wheel_version_suffix = TF_SEMANTIC_VERSION_SUFFIX,
     ),
-    tools = [":modify_setup_py_binary"],
 )
 
 py_binary(

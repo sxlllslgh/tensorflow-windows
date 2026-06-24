@@ -51,6 +51,7 @@ tf_custom_op_library(
     srcs = [
         "xla_ops.cc",
     ],
+    win_def_file = ":xla_ops_windows.def",
     deps = [
         "@com_google_absl//absl/algorithm:container",
         "@xla//xla:shape_util",

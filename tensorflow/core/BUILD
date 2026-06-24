@@ -297,12 +297,14 @@ cc_library(
     visibility = ["//visibility:public"],
     deps = [
         ":lib_internal",
+        "//tensorflow/core/platform:protobuf",
         "@com_google_absl//absl/container:inlined_vector",
         "@com_google_absl//absl/functional:any_invocable",
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/strings:cord",
         "@com_google_absl//absl/types:optional",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -446,6 +448,7 @@ tf_cuda_library(
     visibility = ["//visibility:public"],
     deps = [
         ":framework_internal",
+        "//tensorflow/core/platform:protobuf",
         "@com_google_absl//absl/base",
         "@com_google_absl//absl/functional:any_invocable",
     ],
@@ -1817,6 +1820,7 @@ tf_cuda_library(
         "@com_google_absl//absl/types:optional",
         "@com_google_absl//absl/types:span",
         "@eigen_archive//:eigen3",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

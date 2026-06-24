@@ -42,66 +42,19 @@ def embed_files(name, srcs, cpp_namespace = "", compatible_with = None, **kwargs
             name + ".h",
         ],
         cmd = """
-            HDR_OUT=$(location {name}.h)
-            CC_OUT=$(location {name}.cc)
-            GUARD="{guard}"
-
-            # 1. Start Header File
-            echo "#ifndef $${{GUARD}}" > "$${{HDR_OUT}}"
-            echo "#define $${{GUARD}}" >> "$${{HDR_OUT}}"
-            echo "#include <string>" >> "$${{HDR_OUT}}"
-            echo "" >> "$${{HDR_OUT}}"
-            echo "{namespace_open}" >> "$${{HDR_OUT}}"
-
-            # 2. Start CC File
-            # Include standard headers FIRST to avoid namespace issues if header is malformed
-            echo "#include <cstddef>" > "$${{CC_OUT}}"
-            echo "#include <string>" >> "$${{CC_OUT}}"
-            echo '#include "{name}.h"' >> "$${{CC_OUT}}"
-            echo "" >> "$${{CC_OUT}}"
-            echo "{namespace_open}" >> "$${{CC_OUT}}"
-
-            # 3. Iterate over source files
-            for src in $(SRCS); do
-                # Extract filename without path
-                FILENAME=$$(basename "$${{src}}")
-                # Extract stem (filename without extension)
-                STEM=$$(echo "$${{FILENAME}}" | sed 's/\\.[^.]*$$//')
-                # Create C++ identifier safe names
-                SAFE_STEM=$$(echo "$${{STEM}}" | sed 's/[^a-zA-Z0-9_]/_/g')
-                FUNC_NAME="get_$${{SAFE_STEM}}"
-                VAR_NAME="$${{SAFE_STEM}}_data"
-
-                # Header: Add function declaration
-                echo "const std::string& $${{FUNC_NAME}}();" >> "$${{HDR_OUT}}"
-
-                # CC: Embed data using xxd
-                xxd -i "$${{src}}" | \
-                sed -e "s/^unsigned char [^[]*/static const unsigned char $${{VAR_NAME}}/" \
-                    -e "s/^unsigned int .*_len/static const size_t $${{VAR_NAME}}_size/" \
-                    >> "$${{CC_OUT}}"
-                echo "" >> "$${{CC_OUT}}"
-
-                # CC: Define the accessor function
-                echo "const std::string& $${{FUNC_NAME}}() {{" >> "$${{CC_OUT}}"
-                echo "  static const std::string* const kInstance = new std::string(" >> "$${{CC_OUT}}"
-                echo "      reinterpret_cast<const char*>($${{VAR_NAME}}), $${{VAR_NAME}}_size);" >> "$${{CC_OUT}}"
-                echo "  return *kInstance;" >> "$${{CC_OUT}}"
-                echo "}}" >> "$${{CC_OUT}}"
-                echo "" >> "$${{CC_OUT}}"
-            done
-
-            # 4. Finish Header File
-            echo "{namespace_close}" >> "$${{HDR_OUT}}"
-            echo "{namespace_close}" >> "$${{CC_OUT}}"
-            echo "#endif  // $${{GUARD}}" >> "$${{HDR_OUT}}"
+            $(location //xla/backends/gpu/target_config:embed_files_tool) \
+                --header $(location {name}.h) \
+                --source $(location {name}.cc) \
+                --guard {guard} \
+                --namespace "{cpp_namespace}" \
+                $(SRCS)
         """.format(
             name = name,
             guard = name.upper() + "_H_",
-            namespace_open = namespace_open,
-            namespace_close = namespace_close,
+            cpp_namespace = cpp_namespace,
         ),
         compatible_with = compatible_with,
+        tools = ["//xla/backends/gpu/target_config:embed_files_tool"],
     )
 
     cc_library(

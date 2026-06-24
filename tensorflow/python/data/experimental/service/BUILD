@@ -10,6 +10,7 @@ package(
 tf_python_pybind_extension(
     name = "_pywrap_server_lib",
     srcs = ["server_lib_wrapper.cc"],
+    dynamic_deps = ["//tensorflow/python:_pywrap_tensorflow_internal.so"],
     enable_stub_generation = True,
     pytype_srcs = [
         "_pywrap_server_lib.pyi",
@@ -28,6 +29,7 @@ tf_python_pybind_extension(
         "@com_google_absl//absl/strings",
         "@pybind11",
         "@pybind11_protobuf//pybind11_protobuf:native_proto_caster",
+        "@icu//:icuuc",
         "@xla//third_party/python_runtime:headers",
     ],
 )

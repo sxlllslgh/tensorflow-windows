@@ -20,7 +20,13 @@ filegroup(
 
 exports_files(glob([
     "specs/*.txtpb",
-]))
+]) + ["embed_files.py"])
+
+py_binary(
+    name = "embed_files_tool",
+    srcs = ["embed_files.py"],
+    main = "embed_files.py",
+)
 
 embed_files(
     name = "embed_gpu_specs",

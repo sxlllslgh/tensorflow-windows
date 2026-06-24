@@ -15,6 +15,10 @@ limitations under the License.
 
 #include "xla/stream_executor/cuda/cuda_diagnostics.h"
 
+#if defined(_WIN32) && !defined(PLATFORM_WINDOWS)
+#define PLATFORM_WINDOWS 1
+#endif
+
 #if !defined(PLATFORM_WINDOWS)
 #include <dirent.h>
 #endif

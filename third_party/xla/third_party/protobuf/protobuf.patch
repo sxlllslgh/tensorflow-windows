@@ -43,6 +43,18 @@ diff --git a/build_defs/BUILD.bazel b/build_defs/BUILD.bazel
  create_compiler_config_setting(
      name = "config_msvc_cl",
      value = "msvc-cl",
+ )
+diff --git a/build_defs/cpp_opts.bzl b/build_defs/cpp_opts.bzl
+--- a/build_defs/cpp_opts.bzl
++++ b/build_defs/cpp_opts.bzl
+@@ -3,6 +3,7 @@
+ COPTS = select({
+     "//build_defs:config_msvc": [
++        "/Iexternal/com_google_protobuf/src",
+         "/wd4065",  # switch statement contains 'default' but no 'case' labels
+         "/wd4146",  # unary minus operator applied to unsigned type
+         "/wd4244",  # 'conversion' conversion from 'type1' to 'type2', possible loss of data
+         "/wd4251",  # 'identifier' : class 'type' needs to have dll-interface to be used by clients of class 'type2'
 diff --git a/python/dist/system_python.bzl b/python/dist/system_python.bzl
 --- a/python/dist/system_python.bzl
 +++ b/python/dist/system_python.bzl
@@ -71,6 +83,20 @@ diff --git a/python/dist/system_python.bzl b/python/dist/system_python.bzl
          _populate_package(repository_ctx, path, python3, python_version)
      else:
          # buildifier: disable=print
+diff --git a/src/google/protobuf/compiler/BUILD.bazel b/src/google/protobuf/compiler/BUILD.bazel
+--- a/src/google/protobuf/compiler/BUILD.bazel
++++ b/src/google/protobuf/compiler/BUILD.bazel
+@@ -222,6 +222,10 @@ bootstrap_cc_library(
+     srcs = [
+         "main.cc",
+     ],
++    alwayslink = select({
++        "//build_defs:config_msvc": True,
++        "//conditions:default": False,
++    }),
+     bootstrap_deps = ["//upb_generator/minitable:generator"],
+     copts = COPTS,
+     visibility = [
 diff --git a/python/google/protobuf/__init__.py b/python/google/protobuf/__init__.py
 --- a/python/google/protobuf/__init__.py
 +++ b/python/google/protobuf/__init__.py
@@ -199,3 +225,173 @@ diff --git a/src/google/protobuf/thread_safe_arena.h b/src/google/protobuf/threa
    // Thread local variables cannot be exposed through MSVC DLL interface but we
    // can wrap them in static functions.
    static ThreadCache& thread_cache();
+diff --git a/src/google/protobuf/json/BUILD.bazel b/src/google/protobuf/json/BUILD.bazel
+--- a/src/google/protobuf/json/BUILD.bazel
++++ b/src/google/protobuf/json/BUILD.bazel
+@@ -63,6 +63,7 @@ cc_library(
+     srcs = ["internal/zero_copy_buffered_stream.cc"],
+     hdrs = ["internal/zero_copy_buffered_stream.h"],
+     copts = COPTS,
++    includes = ["../../.."],
+     strip_include_prefix = "/src",
+     deps = [
+         "//src/google/protobuf:port",
+diff --git a/src/google/protobuf/compiler/objectivec/BUILD.bazel b/src/google/protobuf/compiler/objectivec/BUILD.bazel
+--- a/src/google/protobuf/compiler/objectivec/BUILD.bazel
++++ b/src/google/protobuf/compiler/objectivec/BUILD.bazel
+@@ -9,6 +9,7 @@ cc_library(
+     name = "names",
+     hdrs = ["names.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//visibility:public"],
+     deps = [
+@@ -19,6 +20,7 @@ cc_library(
+     name = "generator_headers",
+     hdrs = ["generator.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//pkg:__pkg__"],
+     deps = [
+@@ -36,6 +38,7 @@ cc_library(
+         "nsobject_methods.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//pkg:__pkg__"],
+     deps = [
+@@ -54,6 +57,7 @@ cc_library(
+     srcs = ["line_consumer.cc"],
+     hdrs = ["line_consumer.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//pkg:__pkg__"],
+     deps = [
+@@ -93,6 +97,7 @@ cc_library(
+         "tf_decode_data.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//pkg:__pkg__",
+diff --git a/src/google/protobuf/compiler/csharp/BUILD.bazel b/src/google/protobuf/compiler/csharp/BUILD.bazel
+--- a/src/google/protobuf/compiler/csharp/BUILD.bazel
++++ b/src/google/protobuf/compiler/csharp/BUILD.bazel
+@@ -10,6 +10,7 @@ cc_library(
+     srcs = ["names.cc"],
+     hdrs = ["names.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//visibility:public"],
+     deps = [
+@@ -22,6 +23,7 @@ cc_library(
+     name = "generator_headers",
+     hdrs = ["csharp_generator.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//pkg:__pkg__"],
+     deps = [
+@@ -59,6 +61,7 @@ cc_library(
+         "//conditions:default": ["-Wno-overloaded-virtual"],
+     }),
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//pkg:__pkg__",
+         "//src/google/protobuf/compiler:__pkg__",
+diff --git a/src/google/protobuf/compiler/java/lite/BUILD.bazel b/src/google/protobuf/compiler/java/lite/BUILD.bazel
+--- a/src/google/protobuf/compiler/java/lite/BUILD.bazel
++++ b/src/google/protobuf/compiler/java/lite/BUILD.bazel
+@@ -25,6 +25,7 @@ cc_library(
+         "string_field.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//src/google/protobuf/compiler/java:__subpackages__",
+diff --git a/src/google/protobuf/compiler/java/BUILD.bazel b/src/google/protobuf/compiler/java/BUILD.bazel
+--- a/src/google/protobuf/compiler/java/BUILD.bazel
++++ b/src/google/protobuf/compiler/java/BUILD.bazel
+@@ -16,6 +16,7 @@ cc_library(
+     name = "names",
+     hdrs = ["names.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//visibility:public"],
+     deps = [
+@@ -28,6 +29,7 @@ cc_library(
+     name = "generator_headers",
+     hdrs = ["generator.h"],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//pkg:__pkg__"],
+     deps = [
+@@ -54,6 +56,7 @@ cc_library(
+         "options.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//pkg:__pkg__",
+@@ -86,6 +89,7 @@ cc_library(
+         "internal_helpers.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//src/google/protobuf/compiler/java:__subpackages__",
+@@ -108,6 +112,7 @@ cc_library(
+     name = "java_features_bootstrap",
+     srcs = ["java_features.pb.cc"],
+     hdrs = ["java_features.pb.h"],
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = ["//editions:__pkg__"],
+     deps = [
+@@ -134,6 +139,7 @@ cc_library(
+         "shared_code_generator.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//pkg:__pkg__",
+@@ -177,6 +183,7 @@ cc_library(
+         "generator_factory.h",
+     ],
+     strip_include_prefix = "/src",
++    includes = ["../../../.."],
+     visibility = [
+         "//src/google/protobuf/compiler/java:__subpackages__",
+         "//src/google/protobuf/compiler/kotlin:__subpackages__",
+@@ -199,6 +206,7 @@ cc_library(
+     name = "message_serialization",
+     srcs = ["message_serialization.cc"],
+     hdrs = ["message_serialization.h"],
++    includes = ["../../../.."],
+     strip_include_prefix = "/src",
+     deps = [
+         ":generator_common",
+diff --git a/src/google/protobuf/compiler/java/lite/BUILD.bazel b/src/google/protobuf/compiler/java/lite/BUILD.bazel
+--- a/src/google/protobuf/compiler/java/lite/BUILD.bazel
++++ b/src/google/protobuf/compiler/java/lite/BUILD.bazel
+@@ -65,6 +66,7 @@ cc_library(
+         "message_builder.h",
+     ],
+     copts = COPTS,
++    includes = ["../../../../.."],
+     strip_include_prefix = "/src",
+     visibility = [
+         "//src/google/protobuf/compiler/java:__subpackages__",

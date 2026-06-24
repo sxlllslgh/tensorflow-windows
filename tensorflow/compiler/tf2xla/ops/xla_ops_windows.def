@@ -1,0 +1,2 @@
+LIBRARY _xla_ops.so
+EXPORTS

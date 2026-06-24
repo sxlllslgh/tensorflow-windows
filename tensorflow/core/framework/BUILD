@@ -600,6 +600,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
         "@com_google_absl//absl/synchronization",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

@@ -14,5 +14,8 @@ those to this list.
 """
 
 temporary_patch_list = [
+    "//third_party/triton:temporary/msvc_operation_pointer.patch",
+    "//third_party/triton:temporary/msvc_partition_get_partition_unsigned.patch",
+    "//third_party/triton:temporary/msvc_block_pingpong_operation_pointer.patch",
     # Add new patches just above this line. Format is "//third_party/triton:temporary/example.patch"
 ]

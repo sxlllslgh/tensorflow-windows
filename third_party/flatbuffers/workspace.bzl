@@ -13,6 +13,7 @@ def repo():
         strip_prefix = "flatbuffers-%s" % _FLATBUFFERS_VERSION,
         sha256 = _FLATBUFFERS_SHA256,
         urls = tf_mirror_urls("https://github.com/google/flatbuffers/archive/v%s.tar.gz" % _FLATBUFFERS_VERSION),
+        patch_file = ["//third_party/flatbuffers:flatc_alwayslink.patch"],
         build_file = "//third_party/flatbuffers:flatbuffers.BUILD",
         system_build_file = "//third_party/flatbuffers:BUILD.system",
         link_files = {

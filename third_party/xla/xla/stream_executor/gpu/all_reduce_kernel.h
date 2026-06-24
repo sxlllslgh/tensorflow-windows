@@ -61,7 +61,11 @@ inline constexpr int64_t kNumElementsPerThread = 4;
 
 // A pointer to a buffer that does not alias with other buffers.
 template <typename U>
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__CUDACC__)
+using RestrictedPtr = U* __restrict;
+#else
 using RestrictedPtr = U* __restrict__;
+#endif
 
 template <typename T>
 struct AllReduceKernelParams {

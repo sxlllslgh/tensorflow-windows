@@ -125,8 +125,12 @@ REQUIRED_PACKAGES = [
     # 'keras >= 2.14.0rc0, < 2.15' on the release branch after the branch cut.
     'keras >= 3.12.0',
     'numpy >= 1.26.0',
-    # Starting with 3.15, only MacOS 14 and 15 are supported.
-    'h5py >= 3.11.0, < 3.15.0',
+    # The upstream <3.15 bound blocks normal `pip install tensorflow.whl` on
+    # Windows CPython 3.14 because that range does not provide ready cp314
+    # wheels. Keep the upstream range for older Python versions, and allow a
+    # cp314-capable h5py on the Python 3.14 Windows release path.
+    'h5py >= 3.11.0, < 3.15.0; python_version < "3.14"',
+    'h5py >= 3.16.0; python_version >= "3.14"',
     'ml_dtypes >= 0.5.1, < 1.0.0',
 ]
 

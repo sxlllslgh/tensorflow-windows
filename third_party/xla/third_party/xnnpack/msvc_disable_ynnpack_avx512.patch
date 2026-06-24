@@ -1,0 +1,18 @@
+diff --git a/ynnpack/BUILD b/ynnpack/BUILD
+--- a/ynnpack/BUILD
++++ b/ynnpack/BUILD
+@@ -205,7 +205,13 @@ define_build_option(
+ 
+ define_build_option(
+     name = "ynn_enable_x86_avx512",
+-    default_all = [":ynn_enable_x86_avx"],
++    default_all = [
++        ":ynn_enable_x86_avx",
++        # The AVX512 YNNPACK templates currently hit MSVC overload
++        # resolution issues on Windows. Keep them enabled by default for
++        # Linux and allow explicit opt-in elsewhere via --define.
++        "@platforms//os:linux",
++    ],
+ )
+ 
+ define_build_option(

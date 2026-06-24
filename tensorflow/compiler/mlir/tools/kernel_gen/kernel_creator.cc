@@ -313,8 +313,9 @@ absl::Status LowerLoopsToGPU(mlir::ModuleOp module, bool index_64bit,
   const std::string gpuDataLayoutSpec =
       index_64bit ? "#dlti.dl_spec<#dlti.dl_entry<index,64:i64>>"
                   : "#dlti.dl_spec<#dlti.dl_entry<index,32:i32>>";
-  pm.addPass(
-      mlir::createGpuKernelOutliningPass({.dataLayoutStr = gpuDataLayoutSpec}));
+  mlir::GpuKernelOutliningPassOptions gpuKernelOutliningOptions;
+  gpuKernelOutliningOptions.dataLayoutStr = gpuDataLayoutSpec;
+  pm.addPass(mlir::createGpuKernelOutliningPass(gpuKernelOutliningOptions));
 
   pm.addPass(::mlir::createLowerAffinePass());
   // Constraints are removed as late as possible and before lowering to CFG.

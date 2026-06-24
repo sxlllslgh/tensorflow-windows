@@ -322,6 +322,7 @@ cc_library(
     deps = [
         ":optimization_registry",
         "//tensorflow/core:graph",
+        "@xla//xla/tsl/concurrency:executor",
     ],
     alwayslink = 1,
 )
@@ -357,6 +358,7 @@ cc_library(
     features = ["-layering_check"],
     deps = [
         "//tensorflow/core:graph",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -456,6 +458,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
         "//tensorflow/core/profiler/lib:scoped_annotation",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -534,6 +537,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
         "@com_google_absl//absl/strings",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -570,6 +574,7 @@ cc_library(
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -583,6 +588,7 @@ cc_library(
         ":device",
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -649,6 +655,7 @@ cc_library(
     deps = [
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -701,6 +708,7 @@ cc_library(
     deps = [
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -838,6 +846,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
         "@com_google_absl//absl/container:flat_hash_map",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -926,6 +935,7 @@ cc_library(
         "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/strings:string_view",
+        "@xla//xla/tsl/concurrency:executor",
         "@xla//xla/tsl/platform:status",
     ],
 )
@@ -991,6 +1001,7 @@ cc_library(
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
         "//tensorflow/core:protos_all_cc",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1112,6 +1123,7 @@ cc_library(
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
         "@com_google_absl//absl/log:check",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1150,6 +1162,7 @@ cc_library(
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
         "@com_google_absl//absl/memory",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1184,6 +1197,8 @@ cc_library(
     copts = tf_copts(),
     deps = [
         "//tensorflow/core:lib",
+        "@com_google_absl//absl/log",
+        "@com_google_absl//absl/log:check",
     ],
 )
 
@@ -1198,6 +1213,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
     alwayslink = 1,
 )
@@ -1323,6 +1339,7 @@ cc_library(
     copts = tf_copts(),
     deps = [
         "//tensorflow/core:graph",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1384,6 +1401,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1425,6 +1443,7 @@ cc_library(
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1489,6 +1508,7 @@ cc_library(
         "//tensorflow/core/framework:attr_value_proto_cc",
         "//tensorflow/core/framework:node_def_proto_cc",
         "@com_google_absl//absl/strings",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1608,6 +1628,7 @@ cc_library(
         "//tensorflow/core/platform:refcount",
         "@com_google_absl//absl/strings",
         "@com_google_absl//absl/types:optional",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1652,6 +1673,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1665,6 +1687,7 @@ cc_library(
         ":graph_view",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1683,6 +1706,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core/platform:hash",
         "//tensorflow/core/profiler/lib:traceme",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1725,6 +1749,7 @@ cc_library(
         "//tensorflow/core:lib_internal",
         "@com_google_absl//absl/memory",
         "@eigen_archive//:eigen3",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1819,6 +1844,7 @@ cc_library(
     deps = [
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1835,6 +1861,7 @@ cc_library(
         "//tensorflow/core:protos_all_cc",
         "@com_google_absl//absl/container:flat_hash_map",
         "@com_google_absl//absl/strings",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1849,6 +1876,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:protos_all_cc",
         "@com_google_absl//absl/strings",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1928,6 +1956,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
         "//tensorflow/core/profiler/lib:traceme",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1944,6 +1973,7 @@ cc_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:protos_all_cc",
         "@eigen_archive//:eigen3",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -1956,6 +1986,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:graph",
         "//tensorflow/core:lib",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 
@@ -2374,6 +2405,7 @@ cc_library(
         "//tensorflow/core:framework",
         "//tensorflow/core/platform:stringpiece",
         "@com_google_absl//absl/container:flat_hash_set",
+        "@xla//xla/tsl/concurrency:executor",
     ],
 )
 

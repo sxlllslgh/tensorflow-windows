@@ -1,0 +1,45 @@
+diff --git a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/macros.hpp b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/macros.hpp
+--- a/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/macros.hpp
++++ b/cpp/include/raft/thirdparty/mdspan/include/experimental/__p0009_bits/macros.hpp
+@@ -130,6 +130,10 @@
+      /**/
+ #else
+-#  define MDSPAN_CLOSE_ANGLE_REQUIRES(REQ) , typename ::std::enable_if<(REQ), int>::type = 0>
++#  if defined(_WIN32)
++#    define MDSPAN_CLOSE_ANGLE_REQUIRES(REQ) >
++#  else
++#    define MDSPAN_CLOSE_ANGLE_REQUIRES(REQ) , typename ::std::enable_if<(REQ), int>::type = 0>
++#  endif
+ #  define MDSPAN_FUNCTION_REQUIRES(PAREN_PREQUALS, FNAME, PAREN_PARAMS, QUALS, REQ) \
+      MDSPAN_TEMPLATE_REQUIRES( \
+        class __function_requires_ignored=void, \
+@@ -140,20 +140,14 @@
+ #endif
+ 
+ 
+-#if defined(_MDSPAN_COMPILER_MSVC)
+-#  define MDSPAN_TEMPLATE_REQUIRES(...) \
+-      MDSPAN_PP_CAT( \
+-        MDSPAN_PP_CAT(MDSPAN_TEMPLATE_REQUIRES_, MDSPAN_PP_COUNT(__VA_ARGS__))\
+-        (__VA_ARGS__), \
+-      ) \
+-    /**/
+-#else
+-#  define MDSPAN_TEMPLATE_REQUIRES(...) \
+-    MDSPAN_PP_EVAL( \
+-        MDSPAN_PP_CAT(MDSPAN_TEMPLATE_REQUIRES_, MDSPAN_PP_COUNT(__VA_ARGS__)), \
+-        __VA_ARGS__ \
+-    ) \
+-    /**/
+-#endif
++#define MDSPAN_TEMPLATE_REQUIRES(...) \
++    MDSPAN_TEMPLATE_REQUIRES_IMPL(MDSPAN_PP_COUNT(__VA_ARGS__), __VA_ARGS__) \
++    /**/
++#define MDSPAN_TEMPLATE_REQUIRES_IMPL(N, ...) \
++    MDSPAN_TEMPLATE_REQUIRES_IMPL2(N, __VA_ARGS__) \
++    /**/
++#define MDSPAN_TEMPLATE_REQUIRES_IMPL2(N, ...) \
++    MDSPAN_PP_CAT(MDSPAN_TEMPLATE_REQUIRES_, N)(__VA_ARGS__) \
++    /**/
+ 
+ #define MDSPAN_TEMPLATE_REQUIRES_2(TP1, REQ) \

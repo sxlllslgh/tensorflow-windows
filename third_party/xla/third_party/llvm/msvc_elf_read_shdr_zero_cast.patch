@@ -1,0 +1,24 @@
+diff --git a/llvm/include/llvm/Object/ELF.h b/llvm/include/llvm/Object/ELF.h
+--- a/llvm/include/llvm/Object/ELF.h
++++ b/llvm/include/llvm/Object/ELF.h
+@@ -947,11 +947,15 @@ template <class ELFT> Error ELFFile<ELFT>::readShdrZero() {
+       return SecOrErr.takeError();
+     }
+ 
+-    RealPhNum =
+-        Header.e_phnum == ELF::PN_XNUM ? (*SecOrErr)->sh_info : Header.e_phnum;
+-    RealShNum = Header.e_shnum == 0 ? (*SecOrErr)->sh_size : Header.e_shnum;
+-    RealShStrNdx = Header.e_shstrndx == ELF::SHN_XINDEX ? (*SecOrErr)->sh_link
+-                                                        : Header.e_shstrndx;
++    RealPhNum = Header.e_phnum == ELF::PN_XNUM
++                    ? static_cast<uint32_t>((*SecOrErr)->sh_info)
++                    : static_cast<uint32_t>(Header.e_phnum);
++    RealShNum = Header.e_shnum == 0
++                    ? static_cast<uint64_t>((*SecOrErr)->sh_size)
++                    : static_cast<uint64_t>(Header.e_shnum);
++    RealShStrNdx = Header.e_shstrndx == ELF::SHN_XINDEX
++                       ? static_cast<uint32_t>((*SecOrErr)->sh_link)
++                       : static_cast<uint32_t>(Header.e_shstrndx);
+   } else {
+     RealPhNum = Header.e_phnum;
+     RealShNum = Header.e_shnum;

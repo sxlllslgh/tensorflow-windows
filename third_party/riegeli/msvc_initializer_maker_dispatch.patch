@@ -1,0 +1,74 @@
+diff --git a/riegeli/base/initializer.h b/riegeli/base/initializer.h
+--- a/riegeli/base/initializer.h
++++ b/riegeli/base/initializer.h
+@@ -71,11 +71,20 @@ struct IsCompatibleResult<true, T, Result>
+ // `IsInitializer` detects `Initializer` types with the given target type.
+ 
+ template <typename T, typename Arg>
+ struct IsInitializer : std::false_type {};
+ 
+ template <typename T, bool allow_explicit>
+ struct IsInitializer<T, Initializer<T, allow_explicit>> : std::true_type {};
+ 
++// `MakerTypeFor<T, Args...>` should use the maker-specific constructor path.
++// MSVC can otherwise consider it directly constructible as `T`, which sends it
++// through `ConstructMethodFromObject()` and makes constructor overload
++// resolution ambiguous for some move-only Riegeli readers.
++template <typename T, typename Arg>
++struct IsMakerTypeFor : std::false_type {};
++template <typename T, typename... Args>
++struct IsMakerTypeFor<T, MakerTypeFor<T, Args...>> : std::true_type {};
++
+ // Part of `Initializer<T>` for `T` being a non-reference type.
+ template <typename T>
+ class InitializerBase {
+@@ -495,7 +504,9 @@ class Initializer : public initializer_internal::InitializerImpl<T>::type {
+       std::enable_if_t<
+           std::conjunction_v<
+               std::negation<
+                   initializer_internal::IsInitializer<T, std::decay_t<Arg>>>,
++              std::negation<
++                  initializer_internal::IsMakerTypeFor<T, std::decay_t<Arg>>>,
+               initializer_internal::IsCompatibleArg<allow_explicit, T, Arg&&>>,
+           int> = 0>
+   /*implicit*/ Initializer(Arg&& arg ABSL_ATTRIBUTE_LIFETIME_BOUND)
+@@ -522,23 +533,15 @@ class Initializer : public initializer_internal::InitializerImpl<T>::type {
+   // Constructs `Initializer<T>` from constructor arguments for `T` packed in
+   // `riegeli::Maker<T>(args...)`.
+   template <
+       typename... Args,
+-      std::enable_if_t<std::conjunction_v<
+-                           std::negation<initializer_internal::IsCompatibleArg<
+-                               allow_explicit, T, MakerTypeFor<T, Args...>&&>>,
+-                           std::is_constructible<T, Args&&...>>,
+-                       int> = 0>
++      std::enable_if_t<std::is_constructible_v<T, Args&&...>, int> = 0>
+   /*implicit*/ Initializer(
+       MakerTypeFor<T, Args...>&& args ABSL_ATTRIBUTE_LIFETIME_BOUND)
+       : Base(&Base::template kMethodsFromMaker<Args...>,
+              std::move(args).maker()) {}
+   template <typename... Args,
+-            std::enable_if_t<
+-                std::conjunction_v<
+-                    std::negation<initializer_internal::IsCompatibleArg<
+-                        allow_explicit, T, const MakerTypeFor<T, Args...>&>>,
+-                    std::is_constructible<T, const Args&...>>,
+-                int> = 0>
++            std::enable_if_t<std::is_constructible_v<T, const Args&...>,
++                             int> = 0>
+   /*implicit*/ Initializer(
+       const MakerTypeFor<T, Args...>& args ABSL_ATTRIBUTE_LIFETIME_BOUND)
+       : Base(&Base::template kMethodsFromConstMaker<Args...>, args.maker()) {}
+diff --git a/riegeli/base/dependency_base.h b/riegeli/base/dependency_base.h
+--- a/riegeli/base/dependency_base.h
++++ b/riegeli/base/dependency_base.h
+@@ -60,8 +60,8 @@ class DependencyBase {
+       : DependencyBase(
+             RiegeliDependencySentinel(static_cast<Manager*>(nullptr))) {}
+ 
+   explicit DependencyBase(Initializer<Manager> manager)
+-      : manager_(std::move(manager)) {}
++      : manager_(std::move(manager).Construct()) {}
+ 
+   template <
+       typename DependentManager = Manager,

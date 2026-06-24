@@ -12,6 +12,14 @@ config_setting(
     ],
 )
 
+config_setting(
+    name = "x86_64_windows",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+    ],
+)
+
 cc_library(
     name = "zstdlib",
     srcs = glob([
@@ -22,6 +30,7 @@ cc_library(
         "decompress/*.c",
         "decompress/*.h",
     ]) + select({
+        ":x86_64_windows": [],
         ":x86_64": glob(["decompress/*_amd64.S"]),
         "//conditions:default": [],
     }),

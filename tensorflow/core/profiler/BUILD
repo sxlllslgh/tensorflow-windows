@@ -98,6 +98,7 @@ tf_proto_library(
 cc_library(
     name = "profiler_impl",
     visibility = [
+        "//tensorflow:internal",
         "//tensorflow:__pkg__",
         "//tensorflow/python:__pkg__",
         "//tensorflow/security/fuzzing/cc/ops:__pkg__",
