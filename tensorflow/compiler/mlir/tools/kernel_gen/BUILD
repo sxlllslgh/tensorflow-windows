@@ -113,6 +113,7 @@ check_deps(
 tf_cc_binary(
     name = "hlo_to_kernel",
     srcs = ["hlo_to_kernel.cc"],
+    copts = ["-DTF_LLVM_X86_AVAILABLE=1"],
     visibility = [
         "//tensorflow/compiler/mlir/tools/kernel_gen/tests/hlo_to_kernel:__pkg__",
         "//tensorflow/core/kernels/mlir_generated:__pkg__",
@@ -133,6 +134,8 @@ tf_cc_binary(
         "@llvm-project//llvm:Support",
         "@llvm-project//llvm:Target",
         "@llvm-project//llvm:TargetParser",
+        "@llvm-project//llvm:X86CodeGen",  # fixdeps: keep
+        "@llvm-project//llvm:X86Disassembler",  # fixdeps: keep
         "@llvm-project//mlir:BufferizationInterfaces",
         "@llvm-project//mlir:ExecutionEngineUtils",
         "@llvm-project//mlir:IR",
@@ -141,7 +144,10 @@ tf_cc_binary(
         "@llvm-project//mlir:Pass",
         "@llvm-project//mlir:ToLLVMIRTranslation",
         "@xla//xla/service/llvm_ir:llvm_command_line_options",
-    ] + if_llvm_aarch32_available([
+    ] + if_cuda_is_configured([
+        "@xla//xla/tsl/cuda:cudnn",
+        "@xla//xla/tsl/cuda:nvml",
+    ]) + if_llvm_aarch32_available([
         "@llvm-project//llvm:ARMCodeGen",  # fixdeps: keep
     ]) + if_llvm_aarch64_available([
         "@llvm-project//llvm:AArch64CodeGen",  # fixdeps: keep
@@ -149,9 +155,6 @@ tf_cc_binary(
         "@llvm-project//llvm:PowerPCCodeGen",  # fixdeps: keep
     ]) + if_llvm_system_z_available([
         "@llvm-project//llvm:SystemZCodeGen",  # fixdeps: keep
-    ]) + if_llvm_x86_available([
-        "@llvm-project//llvm:X86CodeGen",  # fixdeps: keep
-        "@llvm-project//llvm:X86Disassembler",  # fixdeps: keep
     ]),
 )
 

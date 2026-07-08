@@ -488,11 +488,21 @@ absl::Status BlasLt::MatmulPlan::DoMatmul(
     }
   }
 
+#ifdef _MSC_VER
+#pragma pack(push, 1)
+  struct alignas(8) rocblaslt_matmul_algo {
+#else
   typedef struct __attribute__((packed, aligned(8))) _rocblaslt_matmul_algo {
+#endif
     uint8_t data[8] = {0};
     bool fallback = false;
     size_t max_workspace_bytes = 0;
+#ifdef _MSC_VER
+  };
+#pragma pack(pop)
+#else
   } rocblaslt_matmul_algo;
+#endif
 
   if (profile_result != nullptr) {
     TF_ASSIGN_OR_RETURN(absl::Duration elapsed, timer->GetElapsedDuration());

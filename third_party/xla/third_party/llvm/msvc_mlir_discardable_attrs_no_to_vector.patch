@@ -1,0 +1,22 @@
+diff --git a/mlir/include/mlir/IR/Operation.h b/mlir/include/mlir/IR/Operation.h
+--- a/mlir/include/mlir/IR/Operation.h
++++ b/mlir/include/mlir/IR/Operation.h
+@@ -501,8 +501,16 @@ class alignas(8) Operation final
+   DictionaryAttr getDiscardableAttrDictionary() {
+     if (getPropertiesStorage())
+       return attrs;
+-    return DictionaryAttr::get(getContext(),
+-                               llvm::to_vector(getDiscardableAttrs()));
++    std::optional<RegisteredOperationName> opName = getRegisteredInfo();
++    ArrayRef<StringAttr> attributeNames =
++        opName ? getRegisteredInfo()->getAttributeNames()
++               : ArrayRef<StringAttr>();
++    llvm::SmallVector<NamedAttribute, 3> discardableAttrs;
++    for (NamedAttribute attribute : attrs.getValue()) {
++      if (!llvm::is_contained(attributeNames, attribute.getName()))
++        discardableAttrs.push_back(attribute);
++    }
++    return DictionaryAttr::get(getContext(), discardableAttrs);
+   }
+ 
+   /// Return all attributes that are not stored as properties.

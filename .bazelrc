@@ -288,6 +288,18 @@ common:mkl_threadpool -c opt
 # Native Windows CUDA builds can opt into oneDNN/MKL. The threadpool variant is
 # the safer default on Windows; the OpenMP variant reuses the existing oneDNN
 # OpenMP settings, including MSVC's /openmp:llvm where applicable.
+common:windows_cpu_mkl_threadpool --config=mkl_threadpool --config=nonccl --dynamic_mode=off
+common:windows_cpu_mkl_threadpool --define=protobuf_allow_msvc=true
+common:windows_cpu_mkl_threadpool --repo_env=USE_PYWRAP_RULES=
+common:windows_cpu_mkl_threadpool --action_env=PYTHON_BIN_PATH=C:/Python314/python.exe
+common:windows_cpu_mkl_threadpool --linkopt=/LIBPATH:C:/Python314/libs
+common:windows_cpu_mkl_threadpool --host_linkopt=/LIBPATH:C:/Python314/libs
+common:windows_cpu_mkl --config=mkl --config=nonccl --dynamic_mode=off
+common:windows_cpu_mkl --define=protobuf_allow_msvc=true
+common:windows_cpu_mkl --repo_env=USE_PYWRAP_RULES=
+common:windows_cpu_mkl --action_env=PYTHON_BIN_PATH=C:/Python314/python.exe
+common:windows_cpu_mkl --linkopt=/LIBPATH:C:/Python314/libs
+common:windows_cpu_mkl --host_linkopt=/LIBPATH:C:/Python314/libs
 common:windows_cuda_mkl_threadpool --config=cuda --config=nonccl --config=mkl_threadpool --@local_config_cuda//cuda:override_include_cuda_libs=true
 common:windows_cuda_mkl --config=cuda --config=nonccl --config=mkl --@local_config_cuda//cuda:override_include_cuda_libs=true
 
@@ -382,6 +394,31 @@ common:rocm --define=xnn_enable_avxvnniint8=false
 common:rocm --define=xnn_enable_avx512fp16=false
 common:rocm --repo_env TF_NEED_ROCM=1
 
+# Experimental native Windows ROCm build. ROCm's Windows distribution does not
+# match upstream Linux ROCm packaging, so keep this separate from common:rocm.
+common:windows_rocm --repo_env TF_NEED_ROCM=1
+common:windows_rocm --repo_env TF_NEED_CUDA=0
+common:windows_rocm --repo_env HIP_PLATFORM=amd
+common:windows_rocm --repo_env=USE_PYWRAP_RULES=
+common:windows_rocm --action_env=PYTHON_BIN_PATH=C:/Python314/python.exe
+common:windows_rocm --linkopt=/LIBPATH:C:/Python314/libs
+common:windows_rocm --host_linkopt=/LIBPATH:C:/Python314/libs
+common:windows_rocm --config=nonccl
+common:windows_rocm --config=mkl_threadpool
+common:windows_rocm --config=no_tfrt
+common:windows_rocm --noincompatible_enable_cc_toolchain_resolution
+common:windows_rocm --crosstool_top=@local_config_rocm//crosstool:toolchain
+common:windows_rocm --cpu=x64_windows
+common:windows_rocm --compiler=msvc-cl
+common:windows_rocm --host_crosstool_top=@local_config_rocm//crosstool:toolchain
+common:windows_rocm --host_cpu=x64_windows
+common:windows_rocm --host_compiler=msvc-cl
+common:windows_rocm --define=using_rocm_hipcc=true
+common:windows_rocm --define=protobuf_allow_msvc=true
+common:windows_rocm --define=xnn_enable_avxvnniint8=false
+common:windows_rocm --define=xnn_enable_avx512fp16=false
+common:windows_rocm --dynamic_mode=off
+
 common:rocm_clang_official --config=rocm
 common:rocm_clang_official --action_env=CLANG_COMPILER_PATH="/usr/lib/llvm-18/bin/clang"
 common:rocm_clang_official --action_env=TF_ROCM_CLANG="1"
@@ -419,6 +456,8 @@ common:linux --host_copt=-w
 common:macos --copt=-w
 common:windows --copt=/W0
 common:windows --host_copt=/W0
+common:windows --copt=/utf-8
+common:windows --host_copt=/utf-8
 
 # Suppress most C++ compiler warnings to reduce log size but allow
 # for specific warnings to still be present.

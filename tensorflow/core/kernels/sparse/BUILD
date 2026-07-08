@@ -1,6 +1,10 @@
 # Description: Op kernels for sparse matrix operations.
 
 load(
+    "@local_config_cuda//cuda:build_defs.bzl",
+    "if_cuda",
+)
+load(
     "@local_config_rocm//rocm:build_defs.bzl",
     "if_rocm",
 )
@@ -71,6 +75,7 @@ tf_kernel_library(
         "//tensorflow/core:bitwise_ops_op_lib",
         "//tensorflow/core:framework",
         "//tensorflow/core:framework_internal",
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core:functional_ops_op_lib",
         "//tensorflow/core:lib",
         "//tensorflow/core:math_ops_op_lib",
@@ -93,8 +98,9 @@ tf_kernel_library(
         "//tensorflow/core/kernels:transpose_functor",
         "@com_google_absl//absl/status",
         "@eigen_archive//:eigen3",
-    ] + if_cuda_or_rocm([
+    ] + if_cuda([
         "//tensorflow/core/util:cuda_solvers",
+    ]) + if_cuda_or_rocm([
         "//tensorflow/core/util:cuda_sparse",
     ]) + if_rocm([
         "//tensorflow/core/util:rocm_solvers",

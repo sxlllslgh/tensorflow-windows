@@ -1,0 +1,28 @@
+diff --git a/riegeli/base/initializer.h b/riegeli/base/initializer.h
+--- a/riegeli/base/initializer.h
++++ b/riegeli/base/initializer.h
+@@ -725,7 +725,11 @@ template <typename T>
+ template <typename... Args>
+ void InitializerAssignableBase<T>::ResetMethodFromMaker(TypeErasedRef context,
+                                                         T& dest) {
+-  riegeli::Reset(dest, context.Cast<MakerType<Args...>>());
++  if constexpr (std::is_pointer_v<T> && sizeof...(Args) == 0) {
++    dest = nullptr;
++  } else {
++    riegeli::Reset(dest, context.Cast<MakerType<Args...>>());
++  }
+ }
+ 
+ template <typename T>
+@@ -733,5 +737,9 @@ template <typename... Args>
+ void InitializerAssignableBase<T>::ResetMethodFromConstMaker(
+     TypeErasedRef context, T& dest) {
+-  riegeli::Reset(dest, context.Cast<const MakerType<Args...>&>());
++  if constexpr (std::is_pointer_v<T> && sizeof...(Args) == 0) {
++    dest = nullptr;
++  } else {
++    riegeli::Reset(dest, context.Cast<const MakerType<Args...>&>());
++  }
+ }
+ 
+ template <typename T>

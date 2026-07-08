@@ -1,0 +1,35 @@
+diff --git a/riegeli/base/maker.h b/riegeli/base/maker.h
+--- a/riegeli/base/maker.h
++++ b/riegeli/base/maker.h
+@@ -158,6 +158,7 @@ class MakerType
+   template <
+       typename T,
+       std::enable_if_t<std::conjunction_v<std::negation<std::is_reference<T>>,
++                                          std::negation<std::is_pointer<T>>,
+                                           SupportsReset<T, Args&&...>>,
+                        int> = 0>
+   friend void RiegeliReset(T& dest, MakerType&& src) {
+@@ -169,6 +170,7 @@ class MakerType
+   template <
+       typename T,
+       std::enable_if_t<std::conjunction_v<std::negation<std::is_reference<T>>,
++                                          std::negation<std::is_pointer<T>>,
+                                           SupportsReset<T, const Args&...>>,
+                        int> = 0>
+   friend void RiegeliReset(T& dest, const MakerType& src) {
+@@ -375,6 +377,7 @@ class MakerTypeFor
+   template <typename DependentT = T,
+             std::enable_if_t<
+                 std::conjunction_v<std::negation<std::is_reference<DependentT>>,
++                                   std::negation<std::is_pointer<DependentT>>,
+                                    SupportsReset<DependentT, Args&&...>>,
+                 int> = 0>
+   friend void RiegeliReset(T& dest, MakerTypeFor&& src) {
+@@ -384,6 +387,7 @@ class MakerTypeFor
+   template <typename DependentT = T,
+             std::enable_if_t<
+                 std::conjunction_v<std::negation<std::is_reference<DependentT>>,
++                                   std::negation<std::is_pointer<DependentT>>,
+                                    SupportsReset<DependentT, const Args&...>>,
+                 int> = 0>
+   friend void RiegeliReset(T& dest, const MakerTypeFor& src) {

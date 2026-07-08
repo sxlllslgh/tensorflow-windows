@@ -1,0 +1,20 @@
+diff --git a/clang/lib/Sema/SemaHLSL.cpp b/clang/lib/Sema/SemaHLSL.cpp
+--- a/clang/lib/Sema/SemaHLSL.cpp
++++ b/clang/lib/Sema/SemaHLSL.cpp
+@@ -1387,11 +1387,13 @@ class RootSignatureDiagnoser {
+                                                         : Info.Vis;
+ 
+       this->S->Diag(Elem->getLocation(), diag::err_hlsl_resource_range_overlap)
+-          << llvm::to_underlying(Reported.RC) << Reported.LowerBound
++          << static_cast<unsigned>(llvm::to_underlying(Reported.RC))
++          << Reported.LowerBound
+           << Reported.isUnbounded() << Reported.UpperBound
+-          << llvm::to_underlying(Previous.RC) << Previous.LowerBound
++          << static_cast<unsigned>(llvm::to_underlying(Previous.RC))
++          << Previous.LowerBound
+           << Previous.isUnbounded() << Previous.UpperBound << Reported.Space
+-          << CommonVis;
++          << static_cast<unsigned>(llvm::to_underlying(CommonVis));
+ 
+       this->S->Diag(PrevElem->getLocation(),
+                     diag::note_hlsl_resource_range_here);

@@ -1,0 +1,13 @@
+diff --git a/highwayhash/hh_avx2.h b/highwayhash/hh_avx2.h
+index 1a00c64..4f2e5e1 100644
+--- a/highwayhash/hh_avx2.h
++++ b/highwayhash/hh_avx2.h
+@@ -270,7 +270,7 @@ static HH_INLINE V4x64U Rotate32By(const V4x64U& v, const V8x32U& count) {
+     // to broadcast the shift count).
+     const V4x64U shifted_left(_mm256_sllv_epi32(v, count));
+     const V4x64U shifted_right(_mm256_srlv_epi32(v, V8x32U(32) - count));
+-    return shifted_left | shifted_right;
++    return V4x64U(_mm256_or_si256(shifted_left, shifted_right));
+   }
+ 
+   static HH_INLINE V4x64U Permute(const V4x64U& v) {

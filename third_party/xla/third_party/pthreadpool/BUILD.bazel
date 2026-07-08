@@ -1,0 +1,3 @@
+exports_files([
+    "msvc_c11.patch",
+])

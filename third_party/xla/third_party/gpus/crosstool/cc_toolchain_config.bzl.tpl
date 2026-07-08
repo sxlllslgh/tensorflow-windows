@@ -600,7 +600,8 @@ def _features(cpu, compiler, ctx):
         ]
     elif cpu == "x64_windows":
         return [
-            feature(name = "compiler_param_file"),
+            feature(name = "compiler_param_file", enabled = True),
+            feature(name = "archive_param_file", enabled = True),
             feature(name = "no_legacy_features"),
             feature(
                 name = "common_flags",

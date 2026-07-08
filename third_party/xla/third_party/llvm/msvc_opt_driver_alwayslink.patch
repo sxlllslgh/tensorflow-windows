@@ -1,0 +1,11 @@
+diff --git a/utils/bazel/llvm-project-overlay/llvm/BUILD.bazel b/utils/bazel/llvm-project-overlay/llvm/BUILD.bazel
+--- a/utils/bazel/llvm-project-overlay/llvm/BUILD.bazel
++++ b/utils/bazel/llvm-project-overlay/llvm/BUILD.bazel
+@@ -6225,6 +6225,7 @@ cc_library(
+     ]),
+     copts = llvm_copts,
++    alwayslink = True,
+     linkopts = select({
+         "@platforms//os:windows": [],
+         "@platforms//os:macos": [],
+         "//conditions:default": ["-Wl,--export-dynamic"],

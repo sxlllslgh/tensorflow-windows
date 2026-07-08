@@ -27,8 +27,13 @@ limitations under the license, the license you must see.
 #include "cub/device/device_segmented_radix_sort.cuh"
 #include "cub/device/device_segmented_reduce.cuh"
 #include "cub/device/device_select.cuh"
+#if defined(__has_include) && __has_include("cub/iterator/counting_input_iterator.cuh")
 #include "cub/iterator/counting_input_iterator.cuh"
 #include "cub/iterator/transform_input_iterator.cuh"
+#else
+#include "thrust/iterator/counting_iterator.h"
+#include "thrust/iterator/transform_iterator.h"
+#endif
 #include "cub/thread/thread_operators.cuh"
 #include "cub/version.cuh"
 #include "cub/warp/warp_reduce.cuh"
@@ -58,6 +63,17 @@ namespace cub {
 
 // Required for sorting Eigen::half and bfloat16.
 #if defined(CUB_MAJOR_VERSION) && CUB_MAJOR_VERSION >= 3
+template <typename ValueType, typename OffsetT = ptrdiff_t>
+using CountingInputIterator =
+    ::thrust::counting_iterator<ValueType, ::thrust::use_default,
+                                ::thrust::use_default, OffsetT>;
+
+template <typename ValueType, typename ConversionOp, typename InputIteratorT,
+          typename OffsetT = ptrdiff_t>
+using TransformInputIterator =
+    ::thrust::transform_iterator<ConversionOp, InputIteratorT, ValueType,
+                                 ValueType>;
+
 using Max = ::cuda::maximum<>;
 using Min = ::cuda::minimum<>;
 using Sum = ::cuda::std::plus<>;
@@ -116,6 +132,29 @@ namespace gpuprim = ::hipcub;
 
 // Required for sorting Eigen::half and bfloat16.
 namespace rocprim {
+#if (TF_ROCM_VERSION >= 70000)
+namespace traits {
+template <>
+struct define<Eigen::half> {
+  using is_arithmetic = rocprim::traits::is_arithmetic::values<true>;
+  using number_format = rocprim::traits::number_format::values<
+      rocprim::traits::number_format::kind::floating_point_type>;
+  using float_bit_mask =
+      rocprim::traits::float_bit_mask::values<uint16_t, 0x8000, 0x7C00,
+                                              0x03FF>;
+};
+
+template <>
+struct define<tensorflow::bfloat16> {
+  using is_arithmetic = rocprim::traits::is_arithmetic::values<true>;
+  using number_format = rocprim::traits::number_format::values<
+      rocprim::traits::number_format::kind::floating_point_type>;
+  using float_bit_mask =
+      rocprim::traits::float_bit_mask::values<uint16_t, 0x8000, 0x7F80,
+                                              0x007F>;
+};
+}  // namespace traits
+#else
 namespace detail {
 #if (TF_ROCM_VERSION >= 50200)
 template <>
@@ -141,6 +180,7 @@ template <>
 struct radix_key_codec_base<tensorflow::bfloat16>
     : radix_key_codec_floating<tensorflow::bfloat16, uint16_t> {};
 };  // namespace detail
+#endif  // TF_ROCM_VERSION >= 70000
 };  // namespace rocprim
 
 #endif  // TENSORFLOW_USE_ROCM

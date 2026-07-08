@@ -29,7 +29,10 @@ limitations under the License.
 #include "third_party/gpus/cuda/include/cuda.h"
 #endif
 #if TENSORFLOW_USE_ROCM
-#include "rocm/include/hip/hip_runtime.h"
+struct ihipModule_t;
+struct ihipModuleSymbol_t;
+typedef ihipModule_t* hipModule_t;
+typedef ihipModuleSymbol_t* hipFunction_t;
 #endif
 
 namespace mlir {

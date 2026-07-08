@@ -22,6 +22,7 @@ load(
     "if_nccl",
     "if_not_windows",
     "if_oss",
+    "if_windows",
     "tf_cc_binary",
     "tf_cc_test",
     "tf_cc_tests",
@@ -278,7 +279,15 @@ tf_kernel_library(
         "//tensorflow/core/framework:bounds_check",
         "//tensorflow/core/platform:tstring",
         "@eigen_archive//:eigen3",
-    ],
+    ] + if_cuda_or_rocm([
+        "//tensorflow/core/common_runtime/gpu:gpu_lib",
+        "//tensorflow/core/platform:stream_executor",
+        "@xla//xla/stream_executor:blas_proto_cc",
+        "@xla//xla/stream_executor:kernel_args_packing_spec_proto_cc",
+        "@xla//xla/stream_executor:kernel_spec_proto_cc",
+        "@xla//xla/stream_executor:launch_dim_proto_cc",
+        "@xla//xla/stream_executor/gpu:tma_metadata_proto_cc",
+    ]),
     alwayslink = 0,
 )
 
@@ -933,6 +942,7 @@ tf_kernel_library(
     features = ["-layering_check"],
     prefix = "debug_ops",
     deps = ARRAY_DEPS + [
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core:gpu_runtime",
         "//tensorflow/core/debug:debug_io_utils",
         "@com_google_absl//absl/synchronization",
@@ -1169,6 +1179,7 @@ tf_kernel_library(
     deps = ARRAY_DEPS + [
         ":loose_headers",
         ":split_lib",
+        "//tensorflow/core:gpu_headers_lib",
     ],
 )
 
@@ -1180,6 +1191,7 @@ tf_kernel_library(
     deps = ARRAY_DEPS + [
         ":loose_headers",
         ":split_lib",
+        "//tensorflow/core:gpu_headers_lib",
     ],
 )
 
@@ -1250,6 +1262,7 @@ tf_kernel_library(
     features = if_cuda(["-layering_check"]),
     prefix = "unique_op",
     deps = ARRAY_DEPS + [
+        "//tensorflow/core:gpu_headers_lib",
         "@com_google_absl//absl/container:flat_hash_map",
     ] + if_cuda_or_rocm([
         ":gpu_prim_hdrs",
@@ -1291,11 +1304,13 @@ tf_kernel_library(
         "where_op_gpu_impl_8.cu.cc",
     ],
     deps = if_cuda([
-               "//tensorflow/core/util:cuda_solvers",
-           ]) + if_rocm([
-               "//tensorflow/core/util:rocm_solvers",
-           ]) + [":gpu_prim_hdrs"] +
-           ARRAY_DEPS,
+        "//tensorflow/core/util:cuda_solvers",
+    ]) + if_rocm([
+        "//tensorflow/core/util:rocm_solvers",
+    ]) + [
+        ":gpu_prim_hdrs",
+        "//tensorflow/core:gpu_headers_lib",
+    ] + ARRAY_DEPS,
 )
 
 cc_library(
@@ -1575,6 +1590,7 @@ tf_kernel_library(
     deps = [
         "fill_empty_rows_functor",
         "//tensorflow/core:framework",
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core:lib",
     ] + [":gpu_prim_hdrs"] + if_cuda_or_rocm([
         ":gpu_prim_helpers",
@@ -2755,6 +2771,7 @@ tf_kernel_library(
         ":gather_functor",
         ":gpu_prim_hdrs",
         "//tensorflow/core:framework_internal",
+        "//tensorflow/core:gpu_headers_lib",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/strings",
     ],
@@ -2767,7 +2784,10 @@ tf_kernel_library(
         "gpu_device_array_gpu.h",
     ],
     prefix = "dynamic_stitch_op",
-    deps = DYNAMIC_DEPS + [":loose_headers"],
+    deps = DYNAMIC_DEPS + [
+        ":loose_headers",
+        "//tensorflow/core:gpu_headers_lib",
+    ],
 )
 
 cc_library(
@@ -2972,6 +2992,7 @@ tf_kernel_library(
         ":variable_ops",
         "//tensorflow/core:core_cpu_lib",
         "//tensorflow/core:framework",
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
         "//tensorflow/core/framework:bounds_check",
@@ -3654,12 +3675,12 @@ cc_library(
         "@com_google_absl//absl/container:flat_hash_map",
         "@xla//xla:status_macros",
         "@xla//xla:xla_data_proto_cc",
-        "@xla//xla/stream_executor/cuda:cublas_plugin",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
         "//tensorflow/core/platform:tensor_float_32_hdr_lib",
         "//tensorflow/core/util:env_var",
     ]) + if_cuda([
+        "@xla//xla/stream_executor/cuda:cublas_plugin",
         "@xla//xla/stream_executor/cuda:cublas_lt_header",
     ]) + if_rocm([
         "@xla//xla/stream_executor/rocm:hipblas_lt_header",
@@ -3677,7 +3698,7 @@ tf_kernel_library(
     features = if_cuda(["-layering_check"]),
     gpu_srcs = ["gpu_device_array.h"],
     prefix = "bucketize_op",
-    deps = ARRAY_DEPS,
+    deps = ARRAY_DEPS + ["//tensorflow/core:gpu_headers_lib"],
 )
 
 tf_kernel_library(
@@ -3700,7 +3721,10 @@ tf_kernel_library(
     name = "check_numerics_op",
     features = ["-layering_check"],
     prefix = "check_numerics_op",
-    deps = MATH_DEPS + ["//tensorflow/core:framework_internal"],
+    deps = MATH_DEPS + [
+        "//tensorflow/core:framework_internal",
+        "//tensorflow/core:gpu_headers_lib",
+    ],
 )
 
 tf_kernel_library(
@@ -3715,7 +3739,10 @@ tf_kernel_library(
         "-DMLIR_GENERATED_EXPERIMENTAL_KERNELS_ENABLED",
     ]) + if_mlir_generated_gpu_kernels_enabled(
         ["-DMLIR_GENERATED_GPU_KERNELS_ENABLED"],
-    ),
+    ) + if_windows([
+        "/Od",
+        "/Ob0",
+    ]),
     # *.cu.cc sources are compiled with gpu_copts instead of copts.
     gpu_copts = if_mlir_generated_experimental_kernels_enabled([
         "-DMLIR_GENERATED_EXPERIMENTAL_KERNELS_ENABLED",
@@ -3779,6 +3806,7 @@ tf_kernel_library(
     features = ["-layering_check"],
     prefix = "segment_reduction_ops",
     deps = MATH_DEPS + [
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core/util:determinism_for_kernels",
     ] + if_cuda_or_rocm([
         ":gpu_prim_helpers",
@@ -4358,6 +4386,10 @@ tf_kernel_library(
     name = "fused_batch_norm_op",
     features = ["-layering_check"],
     prefix = "fused_batch_norm_op",
+    copts = if_windows([
+        "/Od",
+        "/Ob0",
+    ]),
     deps = NN_DEPS + [
         ":cast_op",
         ":fill_functor",
@@ -5131,6 +5163,7 @@ tf_kernel_library(
     deps = SPARSE_DEPS + [
         "fill_empty_rows_functor",
         ":gpu_prim_hdrs",
+        "//tensorflow/core:gpu_headers_lib",
     ] + if_cuda_or_rocm([
         ":gpu_prim_helpers",
     ]) + if_cuda([
@@ -5146,6 +5179,7 @@ tf_kernel_library(
     prefix = "fill_empty_rows_functor",
     deps = [
         "//tensorflow/core:framework",
+        "//tensorflow/core:gpu_headers_lib",
         "//tensorflow/core:lib",
     ] + [":gpu_prim_hdrs"] + if_cuda_or_rocm([
         ":gpu_prim_helpers",
@@ -5279,6 +5313,7 @@ tf_kernel_library(
     prefix = "sparse_to_dense_op",
     deps = SPARSE_DEPS + [
         ":loose_headers",
+        "//tensorflow/core:gpu_headers_lib",
         "@eigen_archive//:eigen3",
     ] + if_cuda_or_rocm([
         ":gpu_utils",
@@ -7962,7 +7997,14 @@ tf_kernel_library(
     prefix = "sync_ops",
     deps = [
         "//tensorflow/core:framework",
-    ],
+    ] + if_cuda_or_rocm([
+        "//tensorflow/core/platform:stream_executor",
+        "@xla//xla/stream_executor:blas_proto_cc",
+        "@xla//xla/stream_executor:kernel_args_packing_spec_proto_cc",
+        "@xla//xla/stream_executor:kernel_spec_proto_cc",
+        "@xla//xla/stream_executor:launch_dim_proto_cc",
+        "@xla//xla/stream_executor/gpu:tma_metadata_proto_cc",
+    ]),
 )
 
 # Library to link with when compiling the cwise_op kernels directly,
@@ -8034,6 +8076,7 @@ cc_library(
         "//tensorflow/core/framework:graph_proto_cc",
         "//tensorflow/core/framework:node_def_proto_cc",
         "//tensorflow/core/framework:types_proto_cc",
+        "//tensorflow/core:gpu_headers_lib",
         "@com_google_absl//absl/synchronization",
     ],
 )

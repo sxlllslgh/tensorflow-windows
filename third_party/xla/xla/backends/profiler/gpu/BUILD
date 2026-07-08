@@ -5,6 +5,7 @@ load("//xla/tests:build_defs.bzl", "xla_test")
 load(
     "//xla/tsl:tsl.bzl",
     "if_google",
+    "if_not_windows",
     "internal_visibility",
 )
 load("//xla/tsl/platform:rules_cc.bzl", "cc_library")
@@ -21,9 +22,9 @@ cc_library(
     deps =
         if_cuda_is_configured([
             ":device_tracer_cuda",
-        ]) + if_rocm_is_configured([
+        ]) + if_not_windows(if_rocm_is_configured([
             ":device_tracer_rocm",
-        ]),
+        ])),
 )
 
 cc_library(

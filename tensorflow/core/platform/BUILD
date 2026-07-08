@@ -23,6 +23,7 @@ load(
     "if_google",
     "if_not_android",
     "if_not_fuchsia",
+    "if_not_windows",
     "if_windows",
     "tf_cc_test",
     "tf_cc_tests",
@@ -1087,9 +1088,9 @@ tf_cuda_library(
         "@xla//xla/stream_executor/cuda:cuda_platform_id",
         "@xla//xla/stream_executor/host:host_platform_id",
         "@xla//xla/stream_executor/rocm:rocm_platform_id",
-    ] + if_rocm_is_configured([
+    ] + if_not_windows(if_rocm_is_configured([
         "@xla//xla/stream_executor/rocm:miopen_plugin",
-    ]),
+    ])),
 )
 
 # Like stream_executor library, but compiles without --config=cuda

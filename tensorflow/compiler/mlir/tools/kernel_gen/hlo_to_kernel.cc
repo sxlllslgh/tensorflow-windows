@@ -25,6 +25,7 @@
 #include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
 #include "llvm/ADT/SmallString.h"
 #include "llvm/Analysis/TargetLibraryInfo.h"
@@ -35,6 +36,7 @@
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/CodeGen.h"
 #include "llvm/Support/CommandLine.h"
+#include "llvm/Support/FileSystem.h"
 #include "llvm/Support/SourceMgr.h"
 #include "llvm/Support/TargetSelect.h"
 #include "llvm/Support/raw_ostream.h"
@@ -66,20 +68,17 @@ namespace {
 static llvm::codegen::RegisterCodeGenFlags CGF;
 
 std::unique_ptr<llvm::TargetMachine> GetTargetMachine(
-    llvm::StringRef host_triple, llvm::Module* module) {
-  llvm::Triple triple(module->getTargetTriple());
-  if (triple.getTriple().empty()) {
-    if (!host_triple.empty()) {
-      triple = llvm::Triple(host_triple);
-    } else {
-      triple = llvm::Triple(llvm::sys::getDefaultTargetTriple());
-    }
-    module->setTargetTriple(llvm::Triple(triple.getTriple()));
+    llvm::StringRef host_triple) {
+  llvm::Triple triple;
+  if (!host_triple.empty()) {
+    triple = llvm::Triple(host_triple);
+  } else {
+    triple = llvm::Triple(llvm::sys::getDefaultTargetTriple());
   }
 
   std::string error;
   const llvm::Target* target =
-      llvm::TargetRegistry::lookupTarget("", triple, error);
+      llvm::TargetRegistry::lookupTarget(triple.getTriple(), error);
   if (!target) {
     return nullptr;
   }
@@ -91,21 +90,27 @@ std::unique_ptr<llvm::TargetMachine> GetTargetMachine(
 }
 
 // Compiles the given MLIR module via LLVM into an executable binary format.
-absl::StatusOr<std::string> EmitToBinary(llvm::StringRef host_triple,
+absl::StatusOr<std::string> EmitToBinary(llvm::TargetMachine* target_machine,
                                          mlir::ModuleOp module) {
   // Translate the module.
   llvm::LLVMContext llvm_context;
   mlir::registerLLVMDialectTranslation(*module->getContext());
   std::unique_ptr<llvm::Module> llvm_module =
       mlir::translateModuleToLLVMIR(module, llvm_context);
-
-  auto target_machine = GetTargetMachine(host_triple, llvm_module.get());
+  if (!llvm_module) {
+    return absl::InternalError("Failed to translate MLIR module to LLVM IR");
+  }
+  if (!target_machine) {
+    return absl::InternalError("Missing LLVM target machine for host codegen");
+  }
+  llvm_module->setTargetTriple(
+      llvm::Triple(target_machine->getTargetTriple().getTriple()));
   llvm_module->setDataLayout(target_machine->createDataLayout());
 
   // Run LLVM's mid-level optimizer to clean up the IR.
   if (mlir::makeOptimizingTransformer(
           /*optLevel=*/2, /*sizeLevel=*/0,
-          target_machine.get())(llvm_module.get())) {
+          target_machine)(llvm_module.get())) {
     return absl::InternalError("Failed to run LLVM optimizer passess");
   }
 
@@ -139,6 +144,12 @@ absl::Status Run(llvm::StringRef input_file, llvm::StringRef output_file,
   TF_RETURN_IF_ERROR(
       ReadFileToString(Env::Default(), input_file.str(), &hlo_code));
 
+  auto host_target_machine = GetTargetMachine(host_triple);
+  if (!host_target_machine) {
+    return absl::InternalError(
+        "Failed to create LLVM target machine for host triple");
+  }
+
   // Compile.
   mlir::DialectRegistry registry;
   mlir::memref::registerAllocationOpInterfaceExternalModels(registry);
@@ -156,11 +167,18 @@ absl::Status Run(llvm::StringRef input_file, llvm::StringRef output_file,
                                /*apply_cl_options=*/true));
 
   // Get binary.
-  TF_ASSIGN_OR_RETURN(std::string binary, EmitToBinary(host_triple, *module));
+  TF_ASSIGN_OR_RETURN(std::string binary,
+                      EmitToBinary(host_target_machine.get(), *module));
 
-  // Write .a file.
-  TF_RETURN_IF_ERROR(
-      WriteStringToFile(Env::Default(), output_file.str(), binary));
+  // Write object file as binary data.
+  std::error_code ec;
+  llvm::raw_fd_ostream output_stream(output_file, ec, llvm::sys::fs::OF_None);
+  if (ec) {
+    return absl::InternalError(
+        absl::StrCat("Failed to open output file: ", ec.message()));
+  }
+  output_stream.write(binary.data(), binary.size());
+  output_stream.flush();
   return absl::OkStatus();
 }
 
@@ -212,6 +230,9 @@ int main(int argc, char** argv) {
       llvm::cl::init(false));
 
   tensorflow::InitMlir y(&argc, &argv);
+
+  llvm::InitializeNativeTarget();
+  llvm::InitializeNativeTargetAsmPrinter();
 
 #ifdef TF_LLVM_X86_AVAILABLE
   LLVMInitializeX86Target();

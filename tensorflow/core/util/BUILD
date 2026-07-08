@@ -743,6 +743,8 @@ tf_kernel_library(
         "//tensorflow/core:framework",
         "//tensorflow/core:framework_internal",
         "//tensorflow/core:lib",
+        "//tensorflow/core/common_runtime/gpu:gpu_lib",
+        "//tensorflow/core/platform:stream_executor",
         "@xla//xla/stream_executor/rocm:hipsolver_wrapper",
         "@xla//xla/stream_executor/rocm:rocblas_plugin",
         "@xla//xla/stream_executor/rocm:rocblas_wrapper",
@@ -763,15 +765,16 @@ tf_kernel_library(
     compatible_with = [],
     features = ["-layering_check"],
     deps = [
-        ":cuda_solvers",
         "//tensorflow/core:framework",
         "//tensorflow/core:lib",
     ] + if_cuda([
+        ":cuda_solvers",
         "@xla//xla/stream_executor/cuda:cuda_blas_utils",
         "@xla//xla/stream_executor:dnn",
         "@xla//xla/tsl/cuda:cusparse",
         "@local_config_cuda//cuda:cub_headers",
     ]) + if_rocm([
+        ":rocm_solvers",
         "@xla//xla/stream_executor/rocm:rocsolver_wrapper",
         "@xla//xla/stream_executor/rocm:hipsolver_wrapper",
         "@xla//xla/stream_executor/rocm:hipsparse_wrapper",

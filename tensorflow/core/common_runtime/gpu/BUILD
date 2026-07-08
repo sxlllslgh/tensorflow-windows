@@ -173,7 +173,6 @@ tf_cuda_library(
     cuda_deps = [
         "@local_config_cuda//cuda:cudnn_header",
         "@xla//xla/stream_executor/cuda:cuda_platform",
-        "@xla//xla/stream_executor/gpu:gpu_cudamallocasync_allocator",
         ":gpu_runtime_hermetic_cuda_deps",
     ],
     defines = if_linux_x86_64(["TF_PLATFORM_LINUX_X86_64"]),
@@ -236,6 +235,7 @@ tf_cuda_library(
         "@tsl//tsl/platform:dso_loader",
     ]) + if_cuda([
         "@xla//xla/stream_executor/cuda:all_runtime",
+        "@xla//xla/stream_executor/gpu:gpu_cudamallocasync_allocator",
     ]) + if_rocm([
         "@xla//xla/stream_executor/rocm:all_runtime",
     ]),

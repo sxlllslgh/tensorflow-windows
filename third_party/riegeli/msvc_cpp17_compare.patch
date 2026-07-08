@@ -2,7 +2,6 @@ diff --git a/riegeli/base/compare.h b/riegeli/base/compare.h
 --- a/riegeli/base/compare.h
 +++ b/riegeli/base/compare.h
 @@ -17,6 +17,14 @@
- #define RIEGELI_BASE_COMPARE_H_
  
  #include <type_traits>
  
@@ -17,3 +16,50 @@ diff --git a/riegeli/base/compare.h b/riegeli/base/compare.h
  #include "absl/strings/string_view.h"  // IWYU pragma: keep
  #if !__cpp_impl_three_way_comparison
  #include "absl/types/compare.h"
+@@ -323,6 +331,11 @@ template <typename T>
+ class WithEqual {
+  public:
+ #if !__cpp_impl_three_way_comparison
++#if defined(_MSC_VER) && !defined(__clang__) && __cplusplus < 202002L
++  friend bool operator!=(const T& a, const T& b) {
++    return !(a == b);
++  }
++#else
+   template <
+       typename Other,
+       std::enable_if_t<compare_internal::HasEqual<T, Other>::value, int> = 0>
+@@ -347,6 +360,7 @@ class WithEqual {
+     return !(b == a);
+   }
+ #endif
++#endif
+ };
+ 
+ // For types which support comparison, derive `T` from `WithCompare<T>`. and
+@@ -377,5 +391,19 @@ class WithCompare : public WithEqual<T> {
+  public:
+ #if !__cpp_impl_three_way_comparison
++#if defined(_MSC_VER) && !defined(__clang__) && __cplusplus < 202002L
++  friend bool operator<(const T& a, const T& b) {
++    return RIEGELI_COMPARE(a, b) < 0;
++  }
++  friend bool operator>(const T& a, const T& b) {
++    return RIEGELI_COMPARE(a, b) > 0;
++  }
++  friend bool operator<=(const T& a, const T& b) {
++    return RIEGELI_COMPARE(a, b) <= 0;
++  }
++  friend bool operator>=(const T& a, const T& b) {
++    return RIEGELI_COMPARE(a, b) >= 0;
++  }
++#else
+   template <
+       typename Other,
+       std::enable_if_t<compare_internal::HasCompare<T, Other>::value, int> = 0>
+@@ -442,5 +470,6 @@ class WithCompare : public WithEqual<T> {
+   friend bool operator>=(const Other& a, const T& b) {
+     return 0 >= RIEGELI_COMPARE(b, a);
+   }
++#endif
+ #endif
+ };

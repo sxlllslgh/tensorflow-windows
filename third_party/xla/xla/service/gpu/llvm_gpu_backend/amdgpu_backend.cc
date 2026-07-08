@@ -489,7 +489,12 @@ absl::StatusOr<std::vector<uint8_t>> EmitModuleToHsaco(
     ir_fs->flush();
   }
 
-  if (debug_options.xla_gpu_use_inprocess_lld()) {
+#if defined(_WIN32)
+  const bool use_inprocess_lld = false;
+#else
+  const bool use_inprocess_lld = debug_options.xla_gpu_use_inprocess_lld();
+#endif
+  if (use_inprocess_lld) {
 #ifdef HAS_SUPPORT_FOR_LLD_AS_A_LIBRARY
     static absl::Mutex lld_mu(absl::kConstInit);
 
@@ -523,15 +528,24 @@ absl::StatusOr<std::vector<uint8_t>> EmitModuleToHsaco(
     if (std::getenv("LLVM_PATH")) {
       lld_path = tsl::io::JoinPath(std::getenv("LLVM_PATH"), "bin");
     } else {
+#if defined(_WIN32)
+      lld_path = tsl::io::JoinPath(tsl::RocmRoot(), "bin");
+#else
       lld_path = tsl::io::JoinPath(tsl::RocmRoot(), "llvm/bin");
+#endif
     }
-    auto lld_program = llvm::sys::findProgramByName("ld.lld", {lld_path});
+#if defined(_WIN32)
+    const char* lld_name = "ld.lld.exe";
+#else
+    const char* lld_name = "ld.lld";
+#endif
+    auto lld_program = llvm::sys::findProgramByName(lld_name, {lld_path});
     if (!lld_program) {
-      return xla::Internal("unable to find ld.lld in PATH: %s",
+      return xla::Internal("unable to find %s in PATH: %s", lld_name,
                            lld_program.getError().message());
     }
     std::vector<llvm::StringRef> lld_args{
-        llvm_ir::AsStringRef("ld.lld"),
+        llvm_ir::AsStringRef(lld_name),
         llvm_ir::AsStringRef("-flavor"),
         llvm_ir::AsStringRef("gnu"),
         llvm_ir::AsStringRef("-shared"),

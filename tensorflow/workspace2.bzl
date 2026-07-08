@@ -207,6 +207,7 @@ def _tf_repositories():
         name = "pthreadpool",
         sha256 = "f602ab141bdc5d5872a79d6551e9063b5bfa7ad6ad60cceaa641de5c45c86d70",
         strip_prefix = "pthreadpool-0e6ca13779b57d397a5ba6bfdcaa8a275bc8ea2e",
+        patch_file = ["@xla//third_party/pthreadpool:msvc_c11.patch"],
         urls = tf_mirror_urls("https://github.com/google/pthreadpool/archive/0e6ca13779b57d397a5ba6bfdcaa8a275bc8ea2e.zip"),
     )
     # LINT.ThenChange(//tensorflow/lite/cmake/DownloadPThreadPool.cmake)
@@ -900,8 +901,11 @@ def _tf_repositories():
         name = "riegeli",
         patch_file = [
             "//third_party/riegeli:msvc_cpp17_compare.patch",
+            "//third_party/riegeli:msvc_compact_string_ambiguous_compare.patch",
             "//third_party/riegeli:msvc_initializer_maker_dispatch.patch",
             "//third_party/riegeli:msvc_binary_search_optional_overload.patch",
+            "//third_party/riegeli:msvc_maker_reset_pointer.patch",
+            "//third_party/riegeli:msvc_initializer_pointer_maker_reset.patch",
         ],
         sha256 = "590ec559107fc7082e1a7d70e9c9bfb8624c79dabca0a05fe1bcba1d7a591ec8",
         strip_prefix = "riegeli-a37c3dbdd5d2a15113d363c7a7c41c30453e482f",

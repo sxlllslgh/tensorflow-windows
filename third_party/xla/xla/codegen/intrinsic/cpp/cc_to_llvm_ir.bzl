@@ -7,6 +7,7 @@ It uses standard cc_library with clang flags to generate IR, then extracts it.
 
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("//xla/tsl:package_groups.bzl", "DEFAULT_LOAD_VISIBILITY")
+load("//xla/tsl:tsl.bzl", "if_not_windows")
 load("//xla/tsl/platform:rules_cc.bzl", "cc_library")
 
 visibility(DEFAULT_LOAD_VISIBILITY)
@@ -104,11 +105,12 @@ def cc_ir_header(name, src, deps = [], copts = [], **kwargs):
         "-DEIGEN_VECTORIZE_GENERIC",
         "-flax-vector-conversions",  # Jax Mac wheel build server has int64_t != long
         "-fno-builtin",
-        "-Wno-psabi",
         "-std=c++17",
         "-fno-experimental-sanitize-metadata=all",
         "-fno-sanitize=all",
-    ] + copts
+    ] + if_not_windows([
+        "-Wno-psabi",
+    ]) + copts
 
     # Disabled features to avoid instrumentations in the IR. ALL sanitizers must be disabled.
     # AND disable thin archives to ensure we have actual content to extract.

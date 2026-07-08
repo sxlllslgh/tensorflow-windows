@@ -75,6 +75,11 @@ CORE_TF_CLASSES = (
 TF_PUBLIC_FREE_FUNCTION_PREFIXES = (
     "?DataType",
     "?NewSession@tensorflow@@",
+    "?ReadBinaryProto@tsl@@",
+    "?ReadTextProto@tsl@@",
+    "?ReadTextOrBinaryProto@tsl@@",
+    "?WriteBinaryProto@tsl@@",
+    "?WriteTextProto@tsl@@",
     "?LoadSavedModel@tensorflow@@",
     "?MaybeSavedModelDirectory@tensorflow@@",
     "?ReadBinaryProto@tensorflow@@",
@@ -93,8 +98,6 @@ ABSL_MARKERS = (
     "@Status@lts_",
     "@StatusRep@status_internal@lts_",
     "@status_internal@lts_",
-    "@StatusOr@lts_",
-    "@internal_statusor@lts_",
     "@LogMessage@log_internal@lts_",
     "@LogMessageFatal@log_internal@lts_",
     "MakeCheckOpString",
@@ -115,6 +118,8 @@ TF_STRING_MARKERS = (
 
 
 def is_noise(sym: str, is_data: bool) -> bool:
+    if sym == "?has_gpu_options@ConfigProto@tensorflow@@QEBA_NXZ":
+        return True
     if sym.startswith(("??_R", "??_7", "??_8")):
         return True
     if sym.startswith(("?$S", "?$TSS", "?$TSS0", "?$TSS1", "?$TSS2")):
@@ -168,6 +173,8 @@ def is_absl_public_class_special(sym: str) -> bool:
 
 
 def keep_symbol(sym: str, is_data: bool) -> bool:
+    if "MakeCheckOpString" in sym:
+        return True
     if is_noise(sym, is_data):
         return False
     if sym.startswith(("TF_", "TFE_", "TSL_")):

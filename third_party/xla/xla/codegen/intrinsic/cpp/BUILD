@@ -1,4 +1,5 @@
 load("//xla:xla.default.bzl", "xla_cc_test")
+load("//xla/tsl:tsl.bzl", "if_not_windows")
 load("//xla/tsl/platform:rules_cc.bzl", "cc_binary", "cc_library")
 load(":cc_to_llvm_ir.bzl", "cc_ir_header")
 
@@ -34,9 +35,9 @@ cc_library(
     name = "tanh",
     srcs = ["tanh.cc"],
     hdrs = ["tanh.h"],
-    copts = [
+    copts = if_not_windows([
         "-Wno-psabi",
-    ],
+    ]),
     deps = [
         ":vector_ops",
     ],
@@ -77,9 +78,9 @@ cc_library(
     name = "eigen_unary_lib",
     srcs = ["eigen_unary.cc"],
     hdrs = ["eigen_unary.h"],
-    copts = [
+    copts = if_not_windows([
         "-Wno-psabi",
-    ],
+    ]),
     deps = [
         ":vector_ops",
         "@eigen_archive//:eigen3",
@@ -100,9 +101,9 @@ cc_ir_header(
 xla_cc_test(
     name = "eigen_unary_test",
     srcs = ["eigen_unary_test.cc"],
-    copts = [
+    copts = if_not_windows([
         "-Wno-psabi",
-    ],
+    ]),
     deps = [
         ":_cpp_gen_intrinsics",
         ":eigen_unary_lib",

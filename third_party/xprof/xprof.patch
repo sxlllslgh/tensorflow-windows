@@ -9,6 +9,20 @@ diff --git a/plugin/xprof/protobuf/BUILD b/plugin/xprof/protobuf/BUILD
  load("@xla//xla/tsl/platform:build_config.bzl", xprof_proto_library = "tf_proto_library")
  
  package(
+diff --git a/xprof/utils/BUILD b/xprof/utils/BUILD
+--- a/xprof/utils/BUILD
++++ b/xprof/utils/BUILD
+@@ -56,6 +56,10 @@ cc_library(
+     name = "hardware_type_utils",
+     srcs = ["hardware_type_utils.cc"],
+     hdrs = ["hardware_type_utils.h"],
++    copts = select({
++        "@platforms//os:windows": ["/std:c++20"],
++        "//conditions:default": [],
++    }),
+     deps = [
+         "@com_google_absl//absl/container:btree",
+         "@com_google_absl//absl/log",
 diff --git a/xprof/convert/hlo_to_tools_data.cc b/xprof/convert/hlo_to_tools_data.cc
 --- a/xprof/convert/hlo_to_tools_data.cc
 +++ b/xprof/convert/hlo_to_tools_data.cc

@@ -206,13 +206,36 @@ diff --git a/src/google/protobuf/port_def.inc b/src/google/protobuf/port_def.inc
 +++ b/src/google/protobuf/port_def.inc
 @@ -421,7 +421,7 @@ static_assert(PROTOBUF_ABSL_MIN(20230125, 3),
  #endif
-
+ 
  // Lexan sets both MSV_VER and clang, so handle it with the clang path.
 -#if defined(_MSC_VER) && !defined(__clang__)
 +#if defined(_MSC_VER)
  // MSVC 17 currently seems to raise an error about constant-initialized pointers.
  # if PROTOBUF_MSC_VER_MIN(1930)
  #  define PROTOBUF_CONSTINIT
+diff --git a/src/google/protobuf/port.h b/src/google/protobuf/port.h
+--- a/src/google/protobuf/port.h
++++ b/src/google/protobuf/port.h
+@@ -543,10 +543,18 @@ class alignas(8) GlobalEmptyStringDynamicInit {
+   alignas(std::string) char buffer_[sizeof(std::string)];
+ };
+ 
++// Keep the ABI stable when MSVC-compiled targets mix C++17 and C++20 flags.
++// Otherwise different translation units can disagree on whether std::string is
++// constexpr-default-constructible and emit different decorated names for the
++// same fixed_address_empty_string global.
++#if defined(_MSC_VER)
++using GlobalEmptyString = GlobalEmptyStringDynamicInit;
++#else
+ using GlobalEmptyString = std::conditional_t<
+     GlobalEmptyStringConstexpr::HasConstexprDefaultConstructor(0),
+     const GlobalEmptyStringConstexpr, GlobalEmptyStringDynamicInit>;
++#endif
+ 
+ PROTOBUF_EXPORT extern GlobalEmptyString fixed_address_empty_string;
+ 
+ enum class BoundsCheckMode { kNoEnforcement, kReturnDefault, kAbort };
+ 
 diff --git a/src/google/protobuf/thread_safe_arena.h b/src/google/protobuf/thread_safe_arena.h
 --- a/src/google/protobuf/thread_safe_arena.h
 +++ b/src/google/protobuf/thread_safe_arena.h

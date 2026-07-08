@@ -8,6 +8,7 @@ load(
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//xla:xla.default.bzl", "xla_cc_test")
 load("//xla/tests:build_defs.bzl", "xla_test")
+load("//xla/tsl:tsl.bzl", "if_windows")
 load("//xla/tsl:tsl.default.bzl", "get_compatible_with_portable")
 load(
     "//xla/tsl/platform:build_config.bzl",
@@ -129,6 +130,7 @@ cc_library(
         "gemm_fusion_autotuner.cc",
     ],
     hdrs = ["gemm_fusion_autotuner.h"],
+    copts = if_windows(["/std:c++20"]),
     tags = ["gpu"],
     deps = if_cuda_is_configured([":gemm_fusion_autotuner_cuda"]) + if_rocm_is_configured([
         ":gemm_fusion_autotuner_rocm",

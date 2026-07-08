@@ -49,6 +49,7 @@ INCLUDEPRE_RE = re.compile(r"absl::lts_[0-9]+::base_internal::ThrowStdOutOfRange
                            r"absl::lts_[0-9]+::StrAppend|" # for _pywrap_tfe
                            r"absl::lts_[0-9]+::hash_internal|" # for _pywrap_tfcompile
                            r"absl::lts_[0-9]+::container_internal|" # for _pywrap_tfcompile
+                           r"absl::lts_[0-9]+::log_internal::MakeCheckOpString|" # for C++ header CHECK_OP extern templates
                            r"absl::lts_[0-9]+::Status::raw_code|" # for absl::Status
                            r"absl::lts_[0-9]+::Status::code|" # for absl::Status
                            r"absl::lts_[0-9]+::Status::UnrefNonInlined|"  # for absl::Status
@@ -328,7 +329,19 @@ def main():
     def_fp.write("\t ??0LogMessageFatal@log_internal@lts_20250814@absl@@QEAA@PEBDH0@Z\n")
     def_fp.write("\t ??1LogMessageFatal@log_internal@lts_20250814@absl@@QEAA@XZ\n")
     def_fp.write("\t ??$?6_J@LogMessage@log_internal@lts_20250814@absl@@QEAAAEAV0123@AEB_J@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@_N_N@log_internal@lts_20250814@absl@@YAPEBD_N0PEBD@Z\n")
     def_fp.write("\t ??$MakeCheckOpString@_J_J@log_internal@lts_20250814@absl@@YAPEBD_J0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@_K_K@log_internal@lts_20250814@absl@@YAPEBD_K0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@MM@log_internal@lts_20250814@absl@@YAPEBDMMPEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@NN@log_internal@lts_20250814@absl@@YAPEBDNNPEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@DD@log_internal@lts_20250814@absl@@YAPEBDDDPEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@EE@log_internal@lts_20250814@absl@@YAPEBDEEPEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV12@@log_internal@lts_20250814@absl@@YAPEBDAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@AEBV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV12@@log_internal@lts_20250814@absl@@YAPEBDAEBV?$basic_string_view@DU?$char_traits@D@std@@@std@@0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@PEBDPEBD@log_internal@lts_20250814@absl@@YAPEBDPEBD00@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@PEBCPEBC@log_internal@lts_20250814@absl@@YAPEBDPEBC0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@PEBEPEBE@log_internal@lts_20250814@absl@@YAPEBDPEBE0PEBD@Z\n")
+    def_fp.write("\t ??$MakeCheckOpString@PEBXPEBX@log_internal@lts_20250814@absl@@YAPEBDPEBX0PEBD@Z\n")
     def_fp.write("\t ??$Set@$$V@ArenaStringPtr@internal@protobuf@google@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAVArena@23@@Z\n")
     def_fp.write("\t ??0MakeErrorStream@status_macros@xla@@QEAA@PEBDHW4StatusCode@lts_20250814@absl@@@Z\n")
     def_fp.write("\t ??0CoordinatedTask@tensorflow@@IEAA@PEAVArena@protobuf@google@@@Z\n")

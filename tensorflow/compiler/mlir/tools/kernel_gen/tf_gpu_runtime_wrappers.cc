@@ -33,6 +33,9 @@ limitations under the License.
 #if GOOGLE_CUDA
 #include "third_party/gpus/cuda/include/cuda.h"
 #endif
+#if TENSORFLOW_USE_ROCM
+#include "rocm/include/hip/hip_runtime_api.h"
+#endif
 
 static void ReportInternalError(tensorflow::OpKernelContext *ctx,
                                 const std::string msg) {

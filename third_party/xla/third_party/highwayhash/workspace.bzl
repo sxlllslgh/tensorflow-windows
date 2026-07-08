@@ -9,4 +9,5 @@ def repo():
         sha256 = "c0e2b9931fbcce3bfbcd7999c3c114f404ac0f8b89775a5bbccbcaa501868e58",
         strip_prefix = "highwayhash-c13d28517a4db259d738ea4886b1f00352a3cc33",
         build_file = "//third_party/highwayhash:highwayhash.BUILD",
+        patch_file = ["//third_party/highwayhash:msvc_nvcc_avx2_or.patch"],
     )

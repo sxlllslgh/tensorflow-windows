@@ -1,3 +1,4 @@
+load("@local_config_rocm//rocm:build_defs.bzl", "if_rocm")
 load("//tensorflow:tensorflow.bzl", "tf_cc_test", "tf_cuda_library")
 load("//tensorflow:tensorflow.default.bzl", "filegroup")
 load("//tensorflow/core/platform:rules_cc.bzl", "cc_library")
@@ -82,6 +83,11 @@ tf_cuda_library(
     hdrs = ["devices.h"],
     cuda_deps = [
         "@xla//xla/stream_executor/gpu:gpu_init",
+        "@xla//xla/stream_executor/gpu:tma_metadata_proto_cc",
+        "@xla//xla/stream_executor:blas_proto_cc",
+        "@xla//xla/stream_executor:kernel_args_packing_spec_proto_cc",
+        "@xla//xla/stream_executor:kernel_spec_proto_cc",
+        "@xla//xla/stream_executor:launch_dim_proto_cc",
         "//tensorflow/core/platform:stream_executor",
     ],
     visibility = ["//visibility:public"],
@@ -89,7 +95,15 @@ tf_cuda_library(
         "//tensorflow/core:lib",
         "//tensorflow/core:lib_internal",
         "@com_google_absl//absl/log",
-    ],
+    ] + if_rocm([
+        "@xla//xla/stream_executor/gpu:gpu_init",
+        "//tensorflow/core/platform:stream_executor",
+        "@xla//xla/stream_executor/gpu:tma_metadata_proto_cc",
+        "@xla//xla/stream_executor:blas_proto_cc",
+        "@xla//xla/stream_executor:kernel_args_packing_spec_proto_cc",
+        "@xla//xla/stream_executor:kernel_spec_proto_cc",
+        "@xla//xla/stream_executor:launch_dim_proto_cc",
+    ]),
 )
 
 cc_library(

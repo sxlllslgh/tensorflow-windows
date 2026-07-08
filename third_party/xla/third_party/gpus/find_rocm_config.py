@@ -38,6 +38,10 @@ class ConfigError(Exception):
 
 
 def _get_default_rocm_path():
+  if os.name == "nt":
+    windows_default = r"C:\Program Files\AMD\ROCm\7.1"
+    if os.path.exists(windows_default):
+      return windows_default
   return "/opt/rocm"
 
 
@@ -52,6 +56,20 @@ def _get_rocm_install_path():
 
 def _get_composite_version_number(major, minor, patch):
   return 10000 * major + 100 * minor + patch
+
+
+def _is_windows():
+  return os.name == "nt"
+
+
+def _get_key_value(path, name):
+  if not os.path.exists(path):
+    return None
+  for line in io.open(path, "r", encoding="utf-8"):
+    match = re.match(r"%s=(\d+)" % name, line)
+    if match:
+      return int(match.group(1))
+  return None
 
 
 def _get_header_version(path, name):
@@ -81,6 +99,12 @@ def _find_rocm_config(rocm_install_path):
         version_file = version_file_path
         break
     if not version_file:
+      if _is_windows():
+        hip_version_file = os.path.join(path, "bin", ".hipVersion")
+        major = _get_key_value(hip_version_file, "HIP_VERSION_MAJOR")
+        minor = _get_key_value(hip_version_file, "HIP_VERSION_MINOR")
+        if major is not None and minor is not None:
+          return major, minor, 0
       raise ConfigError(
           "ROCm version file not found in {}".format(possible_version_files))
 
@@ -415,16 +439,26 @@ def find_rocm_config():
 
   result = {}
 
-  result["rocm_toolkit_path"] = rocm_install_path
+  result["rocm_toolkit_path"] = rocm_install_path.replace("\\", "/")
   result.update(_find_rocm_config(rocm_install_path))
   result.update(_find_hipruntime_config(rocm_install_path))
-  result.update(_find_miopen_config(rocm_install_path))
+  try:
+    result.update(_find_miopen_config(rocm_install_path))
+  except ConfigError:
+    if not _is_windows():
+      raise
+    result["miopen_version_number"] = 0
   result.update(_find_rocblas_config(rocm_install_path))
   result.update(_find_rocrand_config(rocm_install_path))
   result.update(_find_rocfft_config(rocm_install_path))
   if result["rocm_version_number"] >= 40100:
     result.update(_find_hipfft_config(rocm_install_path))
-  result.update(_find_roctracer_config(rocm_install_path))
+  try:
+    result.update(_find_roctracer_config(rocm_install_path))
+  except ConfigError:
+    if not _is_windows():
+      raise
+    result["roctracer_version_number"] = 0
   result.update(_find_hipsparse_config(rocm_install_path))
   if result["rocm_version_number"] >= 40500:
     result.update(_find_hipsolver_config(rocm_install_path))

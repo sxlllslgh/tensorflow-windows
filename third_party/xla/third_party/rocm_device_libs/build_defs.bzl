@@ -65,11 +65,16 @@ def _bitcode_library_impl(ctx):
 
     # Link all .bc files into one prelinked .bc
     prelink_out = ctx.actions.declare_file(ctx.label.name + ".link0.lib.bc")
+    link_args = ctx.actions.args()
+    link_args.add_all([f.path for f in bc_outputs])
+    link_args.add("-o")
+    link_args.add(prelink_out.path)
+    link_args.use_param_file("@%s", use_always = True)
     ctx.actions.run(
         executable = ctx.executable._llvm_link,
         inputs = bc_outputs,
         outputs = [prelink_out],
-        arguments = [f.path for f in bc_outputs] + ["-o", prelink_out.path],
+        arguments = [link_args],
         progress_message = "Linking {} bitcode files".format(ctx.label.name),
         mnemonic = "BitcodeLink",
     )

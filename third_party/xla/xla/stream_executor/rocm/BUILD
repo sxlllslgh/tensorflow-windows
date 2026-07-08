@@ -13,6 +13,7 @@ load(
 load("//xla/tests:build_defs.bzl", "xla_test")
 load(
     "//xla/tsl:tsl.bzl",
+    "if_windows",
     "internal_visibility",
 )
 load("//xla/tsl/platform:build_config_root.bzl", "if_static")
@@ -828,7 +829,6 @@ cc_library(
         ":collective_signal_rocm",
         ":hipfft_plugin",
         ":make_batch_pointers_kernel_rocm",
-        ":miopen_plugin",
         ":ragged_all_to_all_kernel_rocm",
         ":redzone_allocator_kernel_rocm",
         ":repeat_buffer_kernel_rocm",
@@ -837,7 +837,9 @@ cc_library(
         ":rocm_platform",
         ":rocm_solver_context",
         ":topk_kernel_rocm",
-    ] + [":cub_sort_kernel_rocm_" + suffix for suffix in get_cub_sort_kernel_types()],
+    ] + if_windows([], otherwise = [
+        ":miopen_plugin",
+    ]) + [":cub_sort_kernel_rocm_" + suffix for suffix in get_cub_sort_kernel_types()],
     alwayslink = 1,
 )
 

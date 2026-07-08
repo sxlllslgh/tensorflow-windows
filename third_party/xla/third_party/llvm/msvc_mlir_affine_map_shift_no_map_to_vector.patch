@@ -1,0 +1,40 @@
+diff --git a/mlir/include/mlir/IR/AffineMap.h b/mlir/include/mlir/IR/AffineMap.h
+--- a/mlir/include/mlir/IR/AffineMap.h
++++ b/mlir/include/mlir/IR/AffineMap.h
+@@ -266,26 +266,23 @@ class AffineMap {
+   /// by dims[offset + shift ... shift + numDims).
+   AffineMap shiftDims(unsigned shift, unsigned offset = 0) const {
+     assert(offset <= getNumDims());
++    SmallVector<AffineExpr, 4> results;
++    results.reserve(getNumResults());
++    for (AffineExpr expr : getResults())
++      results.push_back(expr.shiftDims(getNumDims(), shift, offset));
+     return AffineMap::get(getNumDims() + shift, getNumSymbols(),
+-                          llvm::map_to_vector<4>(
+-                              getResults(),
+-                              [&](AffineExpr e) {
+-                                return e.shiftDims(getNumDims(), shift, offset);
+-                              }),
+-                          getContext());
++                          results, getContext());
+   }
+ 
+   /// Replace symbols[offset ... numSymbols)
+   /// by symbols[offset + shift ... shift + numSymbols).
+   AffineMap shiftSymbols(unsigned shift, unsigned offset = 0) const {
++    SmallVector<AffineExpr, 4> results;
++    results.reserve(getNumResults());
++    for (AffineExpr expr : getResults())
++      results.push_back(expr.shiftSymbols(getNumSymbols(), shift, offset));
+     return AffineMap::get(getNumDims(), getNumSymbols() + shift,
+-                          llvm::map_to_vector<4>(getResults(),
+-                                                 [&](AffineExpr e) {
+-                                                   return e.shiftSymbols(
+-                                                       getNumSymbols(), shift,
+-                                                       offset);
+-                                                 }),
+-                          getContext());
++                          results, getContext());
+   }
+ 
+   /// Returns a new AffineMap with the same number of dims and symbols and one

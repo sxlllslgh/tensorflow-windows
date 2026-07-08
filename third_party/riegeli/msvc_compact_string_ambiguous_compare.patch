@@ -1,0 +1,26 @@
+diff --git a/riegeli/base/compact_string.h b/riegeli/base/compact_string.h
+--- a/riegeli/base/compact_string.h
++++ b/riegeli/base/compact_string.h
+@@ -291,18 +291,20 @@ class CompactString : public WithCompare<CompactString> {
+   template <
+       typename T,
+       std::enable_if_t<std::conjunction_v<NotSameRef<CompactString, T>,
+                                           std::is_convertible<T&&, BytesRef>>,
+                        int> = 0>
+   friend bool operator==(const CompactString& a, T&& b) {
+-    return absl::string_view(a) == BytesRef(std::forward<T>(b));
++    return absl::string_view(a) ==
++           absl::string_view(BytesRef(std::forward<T>(b)));
+   }
+   template <
+       typename T,
+       std::enable_if_t<std::conjunction_v<NotSameRef<CompactString, T>,
+                                           std::is_convertible<T&&, BytesRef>>,
+                        int> = 0>
+   friend StrongOrdering RIEGELI_COMPARE(const CompactString& a, T&& b) {
+-    return riegeli::Compare(absl::string_view(a), BytesRef(std::forward<T>(b)));
++    return riegeli::Compare(absl::string_view(a),
++                            absl::string_view(BytesRef(std::forward<T>(b))));
+   }
+ 
+   template <typename HashState>

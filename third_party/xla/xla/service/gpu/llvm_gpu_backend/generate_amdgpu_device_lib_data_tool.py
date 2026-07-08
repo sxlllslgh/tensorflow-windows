@@ -21,6 +21,7 @@ llvm::StringRef.
 
 import argparse
 import itertools
+import os
 import subprocess
 
 
@@ -54,7 +55,7 @@ def main():
   cpp_identifier = args.cpp_identifier
 
   result = subprocess.run(
-      [llvm_link_bin, "-f", "-o", "-", "/dev/null"]
+      [llvm_link_bin, "-f", "-o", "-", os.devnull]
       + list(
           itertools.chain.from_iterable(
               ("--override", f) for f in input_filenames
