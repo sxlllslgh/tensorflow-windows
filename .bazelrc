@@ -301,7 +301,11 @@ common:windows_cpu_mkl --action_env=PYTHON_BIN_PATH=C:/Python314/python.exe
 common:windows_cpu_mkl --linkopt=/LIBPATH:C:/Python314/libs
 common:windows_cpu_mkl --host_linkopt=/LIBPATH:C:/Python314/libs
 common:windows_cuda_mkl_threadpool --config=cuda --config=nonccl --config=mkl_threadpool --@local_config_cuda//cuda:override_include_cuda_libs=true
+common:windows_cuda_mkl_threadpool --linkopt=/LIBPATH:C:/Python314/libs
+common:windows_cuda_mkl_threadpool --host_linkopt=/LIBPATH:C:/Python314/libs
 common:windows_cuda_mkl --config=cuda --config=nonccl --config=mkl --@local_config_cuda//cuda:override_include_cuda_libs=true
+common:windows_cuda_mkl --linkopt=/LIBPATH:C:/Python314/libs
+common:windows_cuda_mkl --host_linkopt=/LIBPATH:C:/Python314/libs
 
 # Config setting to build oneDNN with Compute Library for the Arm Architecture (ACL).
 # with Eigen threadpool support
